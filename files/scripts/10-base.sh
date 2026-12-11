@@ -2,10 +2,6 @@
 
 set -xeuo pipefail
 
-# Start customizing your image here
-
-# Examples:
-# dnf install -y 'dnf-command(config-manager)'
-# dnf config-manager --set-enabled crb
-
-echo "Hello, Atomic AlmaLinux respin world!."
+# Enable polkit rules for fingerprint sensors via fprintd
+# (cosmic-greeter in the base image already pulls in fprintd-pam)
+authselect enable-feature with-fingerprint
