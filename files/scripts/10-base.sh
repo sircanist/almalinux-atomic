@@ -13,7 +13,7 @@ dnf install -y \
     buildah \
     btrfs-progs \
     fzf \
-    systemd-{resolved,container,oomd}
+    systemd-{container,oomd}
 
 # Homebrew isn't preinstalled (see README), but it needs these to install
 # with its official installer and to build formulae. Neither gcc nor git is in

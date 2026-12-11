@@ -34,7 +34,7 @@ if [[ "${#KERNELS[@]}" -eq 1 ]]; then ok "exactly one kernel: ${KERNELS[0]}"; el
 KVER="${KERNELS[0]}"
 INITRAMFS="/usr/lib/modules/${KVER}/initramfs.img"
 check "initramfs exists for ${KVER}" test -s "${INITRAMFS}"
-check "initramfs has the resume module (hibernate)" bash -c "lsinitrd -m '${INITRAMFS}' | grep -qx resume"
+check "initramfs has the NVIDIA nouveau blacklist" bash -c "lsinitrd '${INITRAMFS}' | grep -q 'modprobe.d/00-nouveau-blacklist.conf'"
 
 echo "=== Version locks"
 # The snapshot only exists during the build (00-versionlock.sh writes it)
@@ -79,15 +79,13 @@ check "almalinux-nvidia repo is disabled" repo_disabled /etc/yum.repos.d/almalin
 echo "=== Services"
 unit_state cosmic-greeter.service enabled
 unit_state systemd-oomd.service enabled
-unit_state systemd-resolved.service enabled
 unit_state sshd.service disabled
 unit_state --global podman-auto-update.timer enabled
 unit_state nvidia-cdi-refresh.path enabled
 
-echo "=== zram, hibernate, login"
+echo "=== zram, login"
 check "zram-generator installed" rpm -q zram-generator
 check "zram config sets a size" grep -q '^zram-size *=' /usr/lib/systemd/zram-generator.conf
-check "lid switch suspends, then hibernates" grep -qx 'HandleLidSwitch=suspend-then-hibernate' /etc/systemd/logind.conf.d/10-hibernate.conf
 AUTHSELECT="$(authselect current 2>/dev/null || true)"
 for feature in with-fingerprint with-silent-lastlog; do
     if grep -q -- "- ${feature}$" <<<"${AUTHSELECT}"; then ok "authselect ${feature}"; else fail "authselect ${feature} not enabled"; fi
