@@ -1,3 +1,7 @@
+# Docs
+
+Public access R2 https://pub-c1a8242472a24163bec2e1c6dd9fd8e3.r2.dev
+
 # My Atomic AlmaLinux Respin
 
 Welcome to your brand-new Atomic AlmaLinux Respin!
