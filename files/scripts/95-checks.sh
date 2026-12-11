@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+
+# Build safety: checks that fail the build when the image isn't what the other
+# scripts meant to make. Runs at the end of the build (before cleanup.sh) and
+# again in the "Test image" job of build.yml, against the pushed image.
+# Runs every check and prints all failures before failing, so one CI run shows
+# everything that's wrong.
+
+set -uo pipefail
+
+FAILED=0
+
+ok()   { echo "ok    $*"; }
+fail() { echo "FAIL  $*"; FAILED=1; }
+
+check() {
+    local desc="$1"
+    shift
+    if "$@" >/dev/null 2>&1; then ok "${desc}"; else fail "${desc}"; fi
+}
+
+unit_state() {
+    # unit_state [--global] <unit> <expected state>
+    local scope=()
+    if [[ "$1" == "--global" ]]; then scope=(--global); shift; fi
+    local state
+    state="$(systemctl "${scope[@]}" is-enabled "$1" 2>/dev/null || true)"
+    if [[ "${state}" == "$2" ]]; then ok "${scope[*]:+${scope[*]} }$1 is $2"; else fail "${scope[*]:+${scope[*]} }$1 is '${state}', expected $2"; fi
+}
+
+echo "=== Kernel and initramfs"
+mapfile -t KERNELS < <(rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core)
+if [[ "${#KERNELS[@]}" -eq 1 ]]; then ok "exactly one kernel: ${KERNELS[0]}"; else fail "expected one kernel, found: ${KERNELS[*]}"; fi
+KVER="${KERNELS[0]}"
+INITRAMFS="/usr/lib/modules/${KVER}/initramfs.img"
+check "initramfs exists for ${KVER}" test -s "${INITRAMFS}"
+check "initramfs has the resume module (hibernate)" bash -c "lsinitrd -m '${INITRAMFS}' | grep -qx resume"
+
+echo "=== Version locks"
+# The snapshot only exists during the build (00-versionlock.sh writes it)
+if [[ -f /tmp/locked-packages.before ]]; then
+    # shellcheck disable=SC2046 # one package name per word
+    AFTER="$(rpm -q --qf '%{NAME}-%{EVR}.%{ARCH}\n' $(sed -E 's/-[^-]+-[^-]+$//' /tmp/locked-packages.before) | sort)"
+    if diff -u /tmp/locked-packages.before <(echo "${AFTER}"); then
+        ok "kernel and COSMIC COPR packages unchanged by this build"
+    else
+        fail "kernel or COSMIC COPR packages changed during the build (diff above)"
+    fi
+else
+    echo "skip  no build snapshot (not running in the build)"
+fi
+check "COSMIC packages from the COPR are installed" bash -c "rpm -qa --qf '%{VENDOR}\n' | grep -q '^Fedora Copr - user ligenix'"
+
+echo "=== NVIDIA"
+for mod in nvidia nvidia_drm nvidia_modeset nvidia_uvm; do
+    check "kernel module ${mod} resolves for ${KVER}" modinfo -k "${KVER}" -F filename "${mod}"
+done
+SIGNER="$(modinfo -k "${KVER}" -F signer nvidia 2>/dev/null || true)"
+if [[ -n "${SIGNER}" ]]; then ok "nvidia module is signed (${SIGNER})"; else fail "nvidia module is not signed: Secure Boot would reject it"; fi
+KMOD_VERSION="$(rpm -q --qf '%{VERSION}' kmod-nvidia-open 2>/dev/null || true)"
+DRIVER_VERSION="$(rpm -q --qf '%{VERSION}' nvidia-driver 2>/dev/null || true)"
+if [[ -n "${KMOD_VERSION}" && "${KMOD_VERSION}" == "${DRIVER_VERSION}" ]]; then
+    ok "kmod-nvidia-open and nvidia-driver match (${KMOD_VERSION})"
+else
+    fail "kmod-nvidia-open '${KMOD_VERSION}' and nvidia-driver '${DRIVER_VERSION}' don't match"
+fi
+check "no DKMS NVIDIA module (would need local signing)" bash -c "! rpm -q kmod-nvidia-open-dkms kmod-nvidia-latest-dkms | grep -v 'not installed'"
+check "nvidia-container-toolkit installed" rpm -q nvidia-container-toolkit
+check "nouveau is blacklisted" grep -qx 'blacklist nouveau' /usr/lib/modprobe.d/00-nouveau-blacklist.conf
+check "nouveau kernel arguments are set" grep -q 'rd.driver.blacklist=nouveau' /usr/lib/bootc/kargs.d/00-nvidia.toml
+repo_disabled() {
+    python3 -c 'import configparser, sys
+c = configparser.ConfigParser()
+c.read(sys.argv[1])
+sys.exit(0 if c[sys.argv[2]].get("enabled", "1").strip().lower() in ("0", "false", "no") else 1)' "$@"
+}
+check "almalinux-nvidia repo is disabled" repo_disabled /etc/yum.repos.d/almalinux-nvidia.repo almalinux-nvidia
+
+echo "=== Services"
+unit_state cosmic-greeter.service enabled
+unit_state systemd-oomd.service enabled
+unit_state systemd-resolved.service enabled
+unit_state sshd.service disabled
+unit_state --global podman-auto-update.timer enabled
+unit_state brew-setup.service enabled
+unit_state brew-update.timer enabled
+unit_state brew-upgrade.timer enabled
+unit_state nvidia-cdi-refresh.path enabled
+
+echo "=== zram, hibernate, login"
+check "zram-generator installed" rpm -q zram-generator
+check "zram config sets a size" grep -q '^zram-size *=' /usr/lib/systemd/zram-generator.conf
+check "lid switch suspends, then hibernates" grep -qx 'HandleLidSwitch=suspend-then-hibernate' /etc/systemd/logind.conf.d/10-hibernate.conf
+AUTHSELECT="$(authselect current 2>/dev/null || true)"
+for feature in with-fingerprint with-silent-lastlog; do
+    if grep -q -- "- ${feature}$" <<<"${AUTHSELECT}"; then ok "authselect ${feature}"; else fail "authselect ${feature} not enabled"; fi
+done
+
+echo "=== Packages"
+for pkg in lame-libs libjxl libcamera gstreamer1-plugins-bad-free-libs \
+    distrobox buildah btrfs-progs fzf htop fastfetch gcc git-core; do
+    check "${pkg} installed" rpm -q "${pkg}"
+done
+check "Homebrew tarball present" test -s /usr/share/homebrew.tar.zst
+
+echo "=== Flatpaks"
+for app in com.github.tchx84.Flatseal io.github.flattool.Warehouse io.github.dvlv.boxbuddyrs \
+    org.mozilla.Thunderbird com.google.Chrome org.videolan.VLC; do
+    check "${app} in the default flatpaks" grep -qx "${app}" /etc/flatpak/default-flatpaks/system/install
+done
+
+echo "=== Container signature policy"
+# A policy.json requirement whose key file is missing rejects every pull from
+# that registry, including `bootc upgrade` of this image.
+for policy in /usr/share/containers/policy.json /etc/containers/policy.json; do
+    [[ -f "${policy}" ]] || continue
+    mapfile -t KEYS < <(jq -r '.. | objects | .keyPath?, (.keyPaths? // [])[]? | strings' "${policy}")
+    if [[ "${#KEYS[@]}" -eq 0 ]]; then fail "${policy} names no signing keys"; fi
+    for key in "${KEYS[@]}"; do
+        check "${policy}: key ${key} exists" test -s "${key}"
+    done
+done
+
+echo
+if [[ "${FAILED}" -ne 0 ]]; then
+    echo "Image checks FAILED"
+    exit 1
+fi
+echo "All image checks passed"
