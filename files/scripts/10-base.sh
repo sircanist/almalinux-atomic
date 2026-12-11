@@ -11,17 +11,15 @@ dnf install -y \
     jetbrains-mono-fonts-all \
     distrobox \
     buildah \
-    btrfs-progs \
     fzf \
     systemd-{container,oomd}
 
 # Homebrew isn't preinstalled (see README), but it needs these to install
 # with its official installer and to build formulae. Neither gcc nor git is in
-# the base image.
+# the base image (file, which it also needs, is).
 dnf install -y \
     gcc \
-    git-core \
-    file
+    git-core
 
 # Enable polkit rules for fingerprint sensors via fprintd
 # (cosmic-greeter in the base image already pulls in fprintd-pam)
