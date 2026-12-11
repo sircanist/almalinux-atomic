@@ -23,15 +23,19 @@ test "${#KERNEL_PKGS[@]}" -gt 0
 # EPEL) doesn't silently leave the desktop unlocked:
 # 1. installed packages built by any COPR (rpm vendor "Fedora Copr - user ...")
 mapfile -t BY_VENDOR < <(rpm -qa --qf '%{NAME}\t%{VENDOR}\n' | awk -F'\t' '$2 ~ /^Fedora Copr/ {print $1}')
-# 2. installed packages that any enabled COPR repository provides
+# 2. installed packages whose exact build (epoch, version, release, arch) an
+#    enabled COPR repository provides. Matching on the name alone would also
+#    lock EL packages the COPR happens to rebuild (pipewire, libcamera, ...),
+#    and a later install that pulls the COPR's newer subpackages then fails.
 mapfile -t COPR_REPOS < <(dnf -q repolist --enabled | awk 'NR > 1 && $1 ~ /^copr:/ {print $1}')
 BY_REPO=()
 if [[ "${#COPR_REPOS[@]}" -gt 0 ]]; then
     REPO_ARGS=(--disablerepo='*')
     for repo in "${COPR_REPOS[@]}"; do REPO_ARGS+=(--enablerepo="${repo}"); done
     mapfile -t BY_REPO < <(comm -12 \
-        <(dnf -q repoquery "${REPO_ARGS[@]}" --qf '%{name}' | sort -u) \
-        <(rpm -qa --qf '%{NAME}\n' | sort -u))
+        <(dnf -q repoquery "${REPO_ARGS[@]}" --qf '%{name} %{epoch}:%{version}-%{release}.%{arch}' | sort -u) \
+        <(rpm -qa --qf '%{NAME} %{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}\n' | sort -u) \
+        | cut -d' ' -f1 | sort -u)
 fi
 # 3. the COSMIC packages themselves, wherever they come from
 mapfile -t BY_NAME < <(rpm -qa --qf '%{NAME}\n' 'cosmic-*')
