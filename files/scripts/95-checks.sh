@@ -42,14 +42,15 @@ if [[ -f /tmp/locked-packages.before ]]; then
     # shellcheck disable=SC2046 # one package name per word
     AFTER="$(rpm -q --qf '%{NAME}-%{EVR}.%{ARCH}\n' $(sed -E 's/-[^-]+-[^-]+$//' /tmp/locked-packages.before) | sort)"
     if diff -u /tmp/locked-packages.before <(echo "${AFTER}"); then
-        ok "kernel and COSMIC COPR packages unchanged by this build"
+        ok "locked kernel and COSMIC packages unchanged by this build"
     else
-        fail "kernel or COSMIC COPR packages changed during the build (diff above)"
+        fail "locked kernel or COSMIC packages changed during the build (diff above)"
     fi
 else
     echo "skip  no build snapshot (not running in the build)"
 fi
-check "COSMIC packages from the COPR are installed" bash -c "rpm -qa --qf '%{VENDOR}\n' | grep -q '^Fedora Copr - user ligenix'"
+check "COSMIC desktop installed" rpm -q cosmic-session cosmic-comp cosmic-greeter
+check "kernel and COSMIC packages are version-locked" bash -c "grep -q '^kernel-core-' /etc/dnf/plugins/versionlock.list && grep -q '^cosmic-comp-' /etc/dnf/plugins/versionlock.list"
 
 echo "=== NVIDIA"
 for mod in nvidia nvidia_drm nvidia_modeset nvidia_uvm; do
