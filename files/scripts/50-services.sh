@@ -19,8 +19,4 @@ systemctl disable sshd.service
 # Update containers that have the io.containers.autoupdate label, for every user
 systemctl --global enable podman-auto-update.timer
 
-# Homebrew: brew-setup unpacks it to /home/linuxbrew on first boot, the timers
-# keep it and its packages up to date
-systemctl enable brew-setup.service brew-update.timer brew-upgrade.timer
-
 # All of these are checked in 95-checks.sh

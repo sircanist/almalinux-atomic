@@ -82,9 +82,6 @@ unit_state systemd-oomd.service enabled
 unit_state systemd-resolved.service enabled
 unit_state sshd.service disabled
 unit_state --global podman-auto-update.timer enabled
-unit_state brew-setup.service enabled
-unit_state brew-update.timer enabled
-unit_state brew-upgrade.timer enabled
 unit_state nvidia-cdi-refresh.path enabled
 
 echo "=== zram, hibernate, login"
@@ -101,7 +98,9 @@ for pkg in lame-libs libjxl libcamera gstreamer1-plugins-bad-free-libs \
     distrobox buildah btrfs-progs fzf htop fastfetch gcc git-core; do
     check "${pkg} installed" rpm -q "${pkg}"
 done
-check "Homebrew tarball present" test -s /usr/share/homebrew.tar.zst
+# Homebrew is installed by users with the official installer, not shipped
+check "no preinstalled Homebrew tarball" test ! -e /usr/share/homebrew.tar.zst
+check "no Homebrew setup or upgrade units" bash -c "! ls /usr/lib/systemd/system/brew-* 2>/dev/null | grep -q ."
 
 echo "=== Flatpaks"
 for app in com.github.tchx84.Flatseal io.github.flattool.Warehouse io.github.dvlv.boxbuddyrs \

@@ -181,6 +181,24 @@ will run the new image version.
   sudo bootc rollback
   ```
 
+### Installing Homebrew
+
+Homebrew isn't preinstalled. The image has what it needs (`gcc`, `git`, `file`), so install it
+with the official installer when you want it:
+
+```sh
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+It installs to `/home/linuxbrew/.linuxbrew`, which is on `/var/home` and survives image updates.
+Then add it to your shell, as the installer tells you:
+
+```sh
+echo 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"' >> ~/.bashrc
+```
+
+Homebrew doesn't update itself in the background: run `brew upgrade` when you want to.
+
 ## Continuous Integration (CI)
 
 This template is set up with GitHub Actions workflows to build, test, and (optionally)
