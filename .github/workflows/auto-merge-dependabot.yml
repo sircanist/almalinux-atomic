@@ -1,22 +1,28 @@
 ---
-# Taken from AlmaLinux/atomic-workstation.
+# Adapted from AlmaLinux/atomic-workstation.
 # Auto-merges Dependabot PRs that bump the base image digest in the Dockerfile,
 # so a new upstream base image is rebuilt and published without manual action.
-name: Dependabot auto-approve
-on: pull_request_target
+# The merge waits for the required checks of the main ruleset (build + test).
+#
+# Uses `pull_request`, not `pull_request_target`: GitHub blocks
+# pull_request_target on public repositories by default since 2026-12-02.
+# Runs triggered by Dependabot read Dependabot secrets, so DEPENDABOT_TOKEN
+# must be a Dependabot secret.
+name: Dependabot auto-merge
+on: pull_request
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+  pull-requests: read
 
 jobs:
   dependabot:
     runs-on: ubuntu-26.04
-    if: ${{ github.actor == 'dependabot[bot]' }}
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
     steps:
       - name: Dependabot metadata
         id: metadata
-        uses: dependabot/fetch-metadata@v3.1.0
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
 
