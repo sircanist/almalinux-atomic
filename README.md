@@ -1,202 +1,110 @@
-# Docs
+# almalinux-atomic
 
-Public access R2 https://pub-c1a8242472a24163bec2e1c6dd9fd8e3.r2.dev
+AlmaLinux 10 Atomic with the COSMIC desktop, as a [bootc](https://github.com/containers/bootc) image built on
+top of `quay.io/almalinuxorg/atomic-desktop-cosmic:10` from the
+[AlmaLinux Atomic SIG](https://wiki.almalinux.org/sigs/Atomic.html).
 
-# My Atomic AlmaLinux Respin
+- **Image:** `ghcr.io/sircanist/almalinux-atomic:latest` (signed with [`cosign.pub`](cosign.pub))
+- **ISO:** https://pub-c1a8242472a24163bec2e1c6dd9fd8e3.r2.dev/almalinux-atomic-amd64.iso
+  ([checksum](https://pub-c1a8242472a24163bec2e1c6dd9fd8e3.r2.dev/almalinux-atomic-amd64.iso-CHECKSUM))
 
-Welcome to your brand-new Atomic AlmaLinux Respin!
+## What it adds to the base image
 
-## Initial Setup
+- Multimedia codecs from EL/EPEL
+- NVIDIA driver: AlmaLinux's prebuilt, Secure Boot signed open kernel modules (Turing / GTX 16xx and newer),
+  CUDA libraries and the container toolkit. nouveau is disabled.
+- distrobox, buildah, htop, ncdu, powertop, fastfetch, fzf, btrfs-progs, JetBrains Mono; gcc and git for Homebrew
+- zram swap, systemd-oomd, fingerprint login
+- `podman-auto-update.timer` for all users; sshd is off
+- Default flatpaks: Flatseal, Warehouse, BoxBuddy, Firefox, Thunderbird, Chrome, VLC. They are installed on
+  boot, and installed again if removed.
 
-### Set basic configuration
+## Using it
 
-In the ["config"](.github/actions/config/action.yml) action, you'll find a job where you can configure several key variables:
+**Install:** boot the ISO. It starts a live session; the image is inside the ISO, so installing doesn't need a
+network connection.
 
-- `REGISTRY`: The container registry to push your image to (default: GitHub Container Registry `ghcr.io`).
-- `REGISTRY_USER`: Your username for the registry.
-- `IMAGE_PATH`: The path/namespace for your image.
-- `IMAGE_NAME`: The name of your image.
-- `PLATFORMS`: A quoted, comma-separated list of platforms to build for (e.g., `"amd64,arm64"`).
-
-If your registry is not GitHub or you need a specific token, search for `REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}`
-in the workflow files and replace it with the appropriate secret.
-
-### Pick a base desktop image
-
-By default, this template uses the base image `quay.io/almalinuxorg/atomic-desktop-gnome:10`, maintained by the
-[AlmaLinux Atomic SIG](https://wiki.almalinux.org/sigs/Atomic.html). If you prefer KDE, you can use
-`quay.io/almalinuxorg/atomic-desktop-kde:10` instead.
-
-To switch images, change the `FROM` line in the [Dockerfile](Dockerfile). If your image use a different
-signing key, download the new Cosign public key and specify its name in the `upstream-public-key`
-parameter in `.github/workflows/build.yml`, or remove the parameter to disable key verification.
-
-### Set up container signing (Optional, highly recommended)
-
-Container signing is important for end-user security and is fully supported by
-the CI. By default, the CI will check the signature of your base image to make
-sure it hasn't been tampered with. You can also sign your own image to give
-your users the same security guarantees.
-
-If you'd like to sign your images using Cosign:
-
-1. Generate a cosign key:
-   ```sh
-   podman run --rm -it -v /tmp:/cosign-keys bitnami/cosign generate-key-pair
-   ```
-   Leave the password blank. The keys will be in `/tmp/cosign.{key,pub}`.
-2. Add `cosign.pub` to the repository as `/cosign.pub`, commit, and push. This file is public and
-   needed for signature verification. **NEVER** commit your `cosign.key` to the repo!!
-3. In GitHub repo settings, go to "Secrets and variables" > "Actions". Create a secret called
-   `SIGNING_SECRET` and paste the contents of `cosign.key`. Store `cosign.key` securely and delete
-   it from `/tmp`. You can also do this via the GitHub CLI:
-   ```bash
-   gh secret set SIGNING_SECRET < cosign.key
-   ```
-
-### Set up Cloudflare R2 for ISO storage
-
-By default, the CI uploads built ISO images as GitHub Artifacts. These can be large, and artifact storage is limited, so you may want to upload ISOs to Cloudflare R2 (free tier).
-
-Follow these steps:
-
-1. **Sign up for [Cloudflare R2](https://www.cloudflare.com/developer-platform/products/r2/)** and create a new bucket. Use any name and location; the free tier only supports the Standard storage class.
-2. **Create an API token** with "Object Read & Write" permissions, limited to your new bucket. Save the Access Key ID and Secret Access Key.
-3. **Add the following repository secrets in GitHub:**
-   - `R2_ACCOUNT_ID`: Your Cloudflare account ID (found in the dashboard URL: `https://dash.cloudflare.com/<R2_ACCOUNT_ID>/home`)
-   - `R2_ACCESS_KEY_ID`: The Access Key ID from your API token
-   - `R2_SECRET_ACCESS_KEY`: The Secret Access Key from your API token
-   - `R2_BUCKET`: Your bucket name
-4. **Update your workflow:**
-   In the `build-iso` job of [`build-iso.yml`](/.github/workflows/build-iso.yml), uncomment the secret definitions for these secrets and set `upload-to-cloudflare: true` in the workflow inputs:
-   ```yaml
-   upload-to-cloudflare: true
-   ```
-5. **Enable public access (optional):**
-   In the Cloudflare dashboard, select your R2 bucket and enable the "Public Development URL" if you want to share ISOs publicly. This gives you a URL prefix for downloads.
-
-## Customizing your respin
-
-Now you're ready to make your respin your own!
-
-### Adding files
-
-Place any files you want to include in your image in [`/files/system/`](files/system/). The
-directory structure and permissions will be preserved. This is ideal for adding themes,
-backgrounds, configuration files, etc.
-
-### Executing commands
-
-Scripts in [`/files/scripts/`](files/scripts/) are run during image creation. The `build.sh`
-script copies files from `/files/system/` into the image, then runs all scripts in order,
-and finally runs `cleanup.sh`.
-
-- Start by editing [`10-base.sh`](files/scripts/10-base.sh) to suit your needs.
-- Add more scripts as needed, using the naming scheme `XX-whatever.sh` (where `XX` is a number).
-- Do **not** modify `build.sh`, `cleanup.sh`, `90-signing.sh`, or `91-image-info.sh` unless you know what you're doing.
-
-### Build your new image
-
-After adding your files and scripts, commit your changes. The CI will build a new image
-for you automatically. You can also build locally:
+**Switch from an AlmaLinux Atomic Desktop image:**
 
 ```sh
-make image
+sudo bootc switch ghcr.io/sircanist/almalinux-atomic:latest
 ```
 
-#### Local development with Makefile
+From then on, updates must be signed with this repo's key.
 
-The provided `Makefile` includes several useful commands for local development and testing:
-
-- `make image`: Build the container image using Podman.
-- `make clean`: Remove the `./output` directory and build artifacts.
-- `make iso`: Build a live ISO with an installer for your image, using [image-builder](https://github.com/osbuild/image-builder).
-- `make qcow2`: Build a QCOW2 disk image using image-builder.
-- `make run-qemu-iso`: Boot the generated ISO in QEMU for testing. Creates a virtual disk if needed.
-- `make run-qemu-qcow`: Boot the generated QCOW2 disk image in QEMU for testing.
-- `make run-qemu`: Boot the raw disk image in QEMU (after installation).
-
-> **Note:** You may need `sudo` privileges and Podman installed. For more details, see
->  the `Makefile`. QEMU is only optionally needed for local testing.
-
-## Using your image with bootc
-
-Your respin is designed to work with [bootc](https://github.com/containers/bootc), a tool for
-managing and updating container-based operating system images. Here are some basics to get you started:
-
-### Installing your image
-
-Build or download the ISO for your image and boot into it. It starts a live session of your image, where you can
-try it out before installing it with the installer. The image is included in the ISO, so the installation doesn't
-need a network connection.
-
-### Switching from another image
-
-> [!CAUTION]
-> This is entirely unsupported and may not work at all. In fact, it probably doesn't
-> work at all and it's a terrible idea to even try. Don't do this.
-
-If you're already running a bootc image and wish to change to this one, you may be able to do
-this via `bootc switch`. As you won't have the correct signing key or configuration, you'll
-have to disable it first:
+**Update, status, rollback:**
 
 ```sh
-sudo cp /etc/containers/policy.json /etc/containers/policy.json.old
-sudo echo '{"default": [{"type": "insecureAcceptAnything"}]}' > /etc/containers/policy.json
-sudo bootc switch --transport registry <REGISTRY>/<IMAGE_PATH>/<IMAGE_NAME>:latest
+sudo bootc upgrade     # also runs in the background; applies on the next boot
+bootc status
+sudo bootc rollback
 ```
 
-(fill in `<REGISTRY>/<IMAGE_PATH>/<IMAGE_NAME>` with your actual bootc image location)
+**SSH server:** `sudo systemctl enable --now sshd`
 
-After this, reboot into your new image. Now we can fix it to enforce key verification
-with the new image's `policy.json`:
+**GPU in containers:** `podman run --device nvidia.com/gpu=all ...` (add `--security-opt=label=disable` if
+SELinux blocks access to the device).
+
+**Homebrew** isn't preinstalled. Install it with the official installer, then add it to your shell:
 
 ```sh
-sudo cp /usr//etc/containers/policy.json /etc/containers/policy.json
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+echo 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"' >> ~/.bashrc
 ```
 
-Now your image should be able to update itself correctly. Or not at all. Remember,
-this is entirely unsupported!!
+It lives in `/home/linuxbrew` (on `/var/home`, kept across image updates) and only updates when you run
+`brew upgrade`.
 
-### Upgrading your system
+## Maintenance
 
-Once installed, your system will automatically check for updates in the background using a
-systemd unit provided by bootc. You can also manually trigger an upgrade:
+### How updates get in
+
+- **New base image or other image dependency:** Dependabot checks the `FROM` lines in the [Dockerfile](Dockerfile)
+  daily ([config](.github/dependabot.yml)) and opens a PR, possibly after GitHub's default 3-day cooldown. The
+  [auto-merge workflow](.github/workflows/auto-merge-dependabot.yml) merges it when the required checks pass
+  (`Build image / Create Manifest`, `Test image`); the merge publishes a new `latest`.
+- **Packages this image adds** (NVIDIA driver, EPEL tools, ...): the weekly build (Saturday 10:00 UTC) rebuilds
+  when one of them has an update.
+- **GitHub Actions versions:** Dependabot opens PRs, merge them by hand.
+- **ISO:** only built by hand: Actions → Build ISO → Run workflow. It packs the current `latest`.
+
+### Secrets and tokens
+
+| Name | Kind | Used for | Expires |
+|---|---|---|---|
+| `DEPENDABOT_TOKEN` | **Dependabot** secret: fine-grained PAT for this repo, Contents + Pull requests read/write | Auto-merging Dependabot PRs | **Sun, Jan 10 2027** |
+| `SIGNING_SECRET` | Actions secret: cosign private key | Signing images | Never. Keep a backup: without it, installed systems can't verify new images. |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Actions secrets | Uploading the ISO | If a TTL was set on the Cloudflare API token |
+| `R2_BUCKET` | Actions **variable** | ISO bucket name | – |
+
+When `DEPENDABOT_TOKEN` expires, auto-merge stops without an error on the PR: Dependabot PRs just stay open.
+GitHub emails you before it expires. To renew, regenerate it under Settings → Developer settings → Personal
+access tokens → Fine-grained tokens (new expiry: up to a year, or none), then store it again:
 
 ```sh
-sudo bootc upgrade
+gh secret set DEPENDABOT_TOKEN --app dependabot --repo sircanist/almalinux-atomic
 ```
 
-This will pull the latest image and prepare it for the next boot. On reboot, the system
-will run the new image version.
+Then update the date above.
 
-### Checking status and troubleshooting
+### Repository layout
 
-- To see the current image and status:
-  ```sh
-  bootc status
-  ```
-- To roll back to the previous image after an upgrade:
-  ```sh
-  sudo bootc rollback
-  ```
+- [`files/system/`](files/system/) is copied into the image as is.
+- [`files/scripts/`](files/scripts/) run in order during the build, then `cleanup.sh`:
+  - `00-versionlock.sh` locks the kernel and COSMIC packages to the base image's versions
+  - `10-base.sh` … `50-services.sh` add packages, the NVIDIA driver, flatpaks and service defaults
+  - `80-initramfs.sh` rebuilds the initramfs after the driver is in place
+  - `90-signing.sh`, `91-image-info.sh` come from the AlmaLinux template
+  - `95-checks.sh` fails the build if the image isn't as intended. The `Test image` job runs it again against
+    the pushed image.
 
-## Continuous Integration (CI)
+### Building locally
 
-This template is set up with GitHub Actions workflows to build, test, and (optionally)
-sign your images automatically on every push or pull request. See the `.github/workflows/`
-directory for details.
+```sh
+make image          # build with podman
+make iso            # live ISO with the installer, using image-builder
+make qcow2          # VM disk
+make run-qemu-iso   # boot the ISO in QEMU (run-qemu-qcow for the qcow2)
+```
 
-## Troubleshooting
-
-- **Build fails locally:** Ensure you have Podman and QEMU installed, and that you have the necessary permissions (try running with `sudo`).
-- **CI build fails:** Check the Actions tab in GitHub for logs. Make sure your secrets and configuration are correct.
-- **Image doesn't boot in QEMU:** Double-check your custom scripts and added files for errors, check the build logs for errors.
-
-## Resources
-
-- [AlmaLinux Atomic SIG](https://wiki.almalinux.org/sigs/Atomic.html)
-- [AlmaLinux Atomic Desktop Images](https://github.com/AlmaLinux/atomic-desktop)
-- [bootc documentation](https://github.com/containers/bootc)
-- [Podman documentation](https://podman.io/)
-- [QEMU documentation](https://www.qemu.org/)
+Needs podman, and sudo for the image-builder targets.

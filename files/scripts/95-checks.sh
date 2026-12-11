@@ -34,7 +34,7 @@ if [[ "${#KERNELS[@]}" -eq 1 ]]; then ok "exactly one kernel: ${KERNELS[0]}"; el
 KVER="${KERNELS[0]}"
 INITRAMFS="/usr/lib/modules/${KVER}/initramfs.img"
 check "initramfs exists for ${KVER}" test -s "${INITRAMFS}"
-check "initramfs has the resume module (hibernate)" bash -c "lsinitrd -m '${INITRAMFS}' | grep -qx resume"
+check "initramfs has the NVIDIA nouveau blacklist" bash -c "lsinitrd '${INITRAMFS}' | grep -q 'modprobe.d/00-nouveau-blacklist.conf'"
 
 echo "=== Version locks"
 # The snapshot only exists during the build (00-versionlock.sh writes it)
@@ -42,14 +42,15 @@ if [[ -f /tmp/locked-packages.before ]]; then
     # shellcheck disable=SC2046 # one package name per word
     AFTER="$(rpm -q --qf '%{NAME}-%{EVR}.%{ARCH}\n' $(sed -E 's/-[^-]+-[^-]+$//' /tmp/locked-packages.before) | sort)"
     if diff -u /tmp/locked-packages.before <(echo "${AFTER}"); then
-        ok "kernel and COSMIC COPR packages unchanged by this build"
+        ok "locked kernel and COSMIC packages unchanged by this build"
     else
-        fail "kernel or COSMIC COPR packages changed during the build (diff above)"
+        fail "locked kernel or COSMIC packages changed during the build (diff above)"
     fi
 else
     echo "skip  no build snapshot (not running in the build)"
 fi
-check "COSMIC packages from the COPR are installed" bash -c "rpm -qa --qf '%{VENDOR}\n' | grep -q '^Fedora Copr - user ligenix'"
+check "COSMIC desktop installed" rpm -q cosmic-session cosmic-comp cosmic-greeter
+check "kernel and COSMIC packages are version-locked" bash -c "grep -q '^kernel-core-' /etc/dnf/plugins/versionlock.list && grep -q '^cosmic-comp-' /etc/dnf/plugins/versionlock.list"
 
 echo "=== NVIDIA"
 for mod in nvidia nvidia_drm nvidia_modeset nvidia_uvm; do
@@ -79,18 +80,13 @@ check "almalinux-nvidia repo is disabled" repo_disabled /etc/yum.repos.d/almalin
 echo "=== Services"
 unit_state cosmic-greeter.service enabled
 unit_state systemd-oomd.service enabled
-unit_state systemd-resolved.service enabled
 unit_state sshd.service disabled
 unit_state --global podman-auto-update.timer enabled
-unit_state brew-setup.service enabled
-unit_state brew-update.timer enabled
-unit_state brew-upgrade.timer enabled
 unit_state nvidia-cdi-refresh.path enabled
 
-echo "=== zram, hibernate, login"
+echo "=== zram, login"
 check "zram-generator installed" rpm -q zram-generator
 check "zram config sets a size" grep -q '^zram-size *=' /usr/lib/systemd/zram-generator.conf
-check "lid switch suspends, then hibernates" grep -qx 'HandleLidSwitch=suspend-then-hibernate' /etc/systemd/logind.conf.d/10-hibernate.conf
 AUTHSELECT="$(authselect current 2>/dev/null || true)"
 for feature in with-fingerprint with-silent-lastlog; do
     if grep -q -- "- ${feature}$" <<<"${AUTHSELECT}"; then ok "authselect ${feature}"; else fail "authselect ${feature} not enabled"; fi
@@ -101,7 +97,9 @@ for pkg in lame-libs libjxl libcamera gstreamer1-plugins-bad-free-libs \
     distrobox buildah btrfs-progs fzf htop fastfetch gcc git-core; do
     check "${pkg} installed" rpm -q "${pkg}"
 done
-check "Homebrew tarball present" test -s /usr/share/homebrew.tar.zst
+# Homebrew is installed by users with the official installer, not shipped
+check "no preinstalled Homebrew tarball" test ! -e /usr/share/homebrew.tar.zst
+check "no Homebrew setup or upgrade units" bash -c "! ls /usr/lib/systemd/system/brew-* 2>/dev/null | grep -q ."
 
 echo "=== Flatpaks"
 for app in com.github.tchx84.Flatseal io.github.flattool.Warehouse io.github.dvlv.boxbuddyrs \

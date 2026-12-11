@@ -13,10 +13,11 @@ dnf install -y \
     buildah \
     btrfs-progs \
     fzf \
-    systemd-{resolved,container,oomd}
+    systemd-{container,oomd}
 
-# Homebrew (see Dockerfile) builds formulae with gcc and updates itself with
-# git. Neither is in the base image.
+# Homebrew isn't preinstalled (see README), but it needs these to install
+# with its official installer and to build formulae. Neither gcc nor git is in
+# the base image.
 dnf install -y \
     gcc \
     git-core \

@@ -31,7 +31,7 @@ options nouveau modeset=0
 CONF
 
 tee /usr/lib/bootc/kargs.d/00-nvidia.toml <<'CONF'
-kargs = ["rd.driver.blacklist=nouveau", "modprobe.blacklist=nouveau", "nvidia-drm.modeset=1"]
+kargs = ["rd.driver.blacklist=nouveau", "modprobe.blacklist=nouveau"]
 CONF
 
 # Make sure the module index of the image's kernel includes the NVIDIA modules
@@ -46,6 +46,4 @@ modinfo -k "${KVER}" nvidia
 # Presets aren't applied in an image build, so enable the units explicitly.
 systemctl enable nvidia-cdi-refresh.path nvidia-cdi-refresh.service
 
-# The kmod's %posttrans regenerates initramfs images in /boot, which isn't
-# used in a bootc image (cleanup.sh empties it). 30-hibernate.sh rebuilds the
-# initramfs where bootc expects it, after all the driver files are in place.
+# The initramfs is rebuilt in 80-initramfs.sh, after all driver files are in place

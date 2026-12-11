@@ -6,23 +6,44 @@ set -xeuo pipefail
 # ships them, so a dnf transaction later in this build can't swap them out:
 # - the kernel: the NVIDIA kmod and the initramfs are built against it, and a
 #   second kernel would break the image
-# - COSMIC from the ligenix/enterprise-cosmic COPR: an EL/EPEL package with a
-#   higher version could otherwise replace a COPR build
+# - the COSMIC desktop: an EL/EPEL package with a higher version could
+#   otherwise replace a build from the COPR it comes from
 # If a later install needs a different version, dnf fails and so does the build.
 # 95-checks.sh compares against the snapshot taken here.
 
 dnf install -y 'dnf-command(versionlock)'
 
-KERNEL_PKGS=(kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra)
-mapfile -t COPR_PKGS < <(rpm -qa --qf '%{NAME}\t%{VENDOR}\n' | awk -F'\t' '$2 ~ /^Fedora Copr - user ligenix/ {print $1}' | sort -u)
+# Kernel: every installed package built from the kernel source package
+# (kernel, -core, -modules*, -tools, ...), whatever its subpackage names are.
+mapfile -t KERNEL_PKGS < <(rpm -qa --qf '%{NAME}\t%{SOURCERPM}\n' | awk -F'\t' '$2 ~ /^kernel-[0-9]/ {print $1}' | sort -u)
+test "${#KERNEL_PKGS[@]}" -gt 0
 
-# Fail if the base image no longer has COSMIC from the COPR: this script (and
-# the checks) would then need a look.
-test "${#COPR_PKGS[@]}" -gt 0
+# COSMIC: the union of three independent signals, so a change to one of them
+# upstream (COPR renamed or moved, vendor string changed, COSMIC moved to
+# EPEL) doesn't silently leave the desktop unlocked:
+# 1. installed packages built by any COPR (rpm vendor "Fedora Copr - user ...")
+mapfile -t BY_VENDOR < <(rpm -qa --qf '%{NAME}\t%{VENDOR}\n' | awk -F'\t' '$2 ~ /^Fedora Copr/ {print $1}')
+# 2. installed packages that any enabled COPR repository provides
+mapfile -t COPR_REPOS < <(dnf -q repolist --enabled | awk 'NR > 1 && $1 ~ /^copr:/ {print $1}')
+BY_REPO=()
+if [[ "${#COPR_REPOS[@]}" -gt 0 ]]; then
+    REPO_ARGS=(--disablerepo='*')
+    for repo in "${COPR_REPOS[@]}"; do REPO_ARGS+=(--enablerepo="${repo}"); done
+    mapfile -t BY_REPO < <(comm -12 \
+        <(dnf -q repoquery "${REPO_ARGS[@]}" --qf '%{name}' | sort -u) \
+        <(rpm -qa --qf '%{NAME}\n' | sort -u))
+fi
+# 3. the COSMIC packages themselves, wherever they come from
+mapfile -t BY_NAME < <(rpm -qa --qf '%{NAME}\n' 'cosmic-*')
 
-mapfile -t INSTALLED_KERNEL_PKGS < <(rpm -q --qf '%{NAME}\n' "${KERNEL_PKGS[@]}" 2>/dev/null | grep -v 'not installed' || true)
+# The desktop must be there: fail if the base image has no COSMIC at all
+test "${#BY_NAME[@]}" -gt 0
 
-dnf versionlock add "${INSTALLED_KERNEL_PKGS[@]}" "${COPR_PKGS[@]}"
+mapfile -t DESKTOP_PKGS < <(printf '%s\n' "${BY_VENDOR[@]}" "${BY_REPO[@]}" "${BY_NAME[@]}" | grep . | sort -u)
+echo "Locking ${#KERNEL_PKGS[@]} kernel and ${#DESKTOP_PKGS[@]} desktop packages" \
+    "(by COPR vendor: ${#BY_VENDOR[@]}, in COPR repos: ${#BY_REPO[@]}, cosmic-*: ${#BY_NAME[@]})"
 
-rpm -q --qf '%{NAME}-%{EVR}.%{ARCH}\n' "${INSTALLED_KERNEL_PKGS[@]}" "${COPR_PKGS[@]}" | sort > /tmp/locked-packages.before
+dnf versionlock add "${KERNEL_PKGS[@]}" "${DESKTOP_PKGS[@]}"
+
+rpm -q --qf '%{NAME}-%{EVR}.%{ARCH}\n' "${KERNEL_PKGS[@]}" "${DESKTOP_PKGS[@]}" | sort -u > /tmp/locked-packages.before
 cat /tmp/locked-packages.before
