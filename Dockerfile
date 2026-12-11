@@ -1,7 +1,12 @@
 # ba0fde3d-bee7-4307-b97b-17d0d20aff50
+# Homebrew tarball, systemd units and shell integration from Universal Blue
+# (https://github.com/ublue-os/brew). Pinned by digest, bumped by Dependabot.
+FROM ghcr.io/ublue-os/brew:latest@sha256:24e334c634da33caac0b4e740780477195a1ef23651810edd89e3da3a519cd75 AS brew
+
 # Allow build scripts to be referenced without being copied into the final image
 FROM scratch AS ctx
 
+COPY --from=brew /system_files /system_files/
 COPY files/system /system_files/
 COPY --chmod=0755 files/scripts /build_files/
 COPY *.pub /keys/

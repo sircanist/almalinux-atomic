@@ -78,7 +78,8 @@ jobs:
 
           res=0
           BASE_PACKAGES=$(podman run --quiet --rm "${BASE_IMAGE}" rpm -qa --qf '%{NAME}\n') || res=$?
-          UPDATES=$(podman run --quiet --rm "${PREVIOUS_IMAGE}" dnf -q repoquery --upgrades --qf '%{name}') || res=$?
+          # almalinux-nvidia is disabled in the image (20-nvidia.sh): enable it here to see driver updates
+          UPDATES=$(podman run --quiet --rm "${PREVIOUS_IMAGE}" dnf -q repoquery --upgrades --enablerepo=almalinux-nvidia --qf '%{name}') || res=$?
 
           if [[ $res -eq 0 ]]; then
             # Updates for packages that are not in the base image
@@ -141,6 +142,9 @@ jobs:
       - name: Login to Container Registry
         run: echo ${{ secrets.GITHUB_TOKEN }} | podman login -u ${{ needs.set-env.outputs.REGISTRY_USER }} --password-stdin ${{ needs.set-env.outputs.REGISTRY }}
 
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v4
+
       - name: Test container
         run: |
           # Create a short script to test the image using heredoc
@@ -155,6 +159,14 @@ jobs:
             -v /tmp/test.sh:/tmp/test.sh \
             ${{ env.IMAGE_REF }} \
             /bin/bash /tmp/test.sh
+
+      - name: Run image checks
+        run: |
+          # Same checks as at the end of the build, against the pushed image
+          podman run --rm \
+            -v ./files/scripts/95-checks.sh:/tmp/95-checks.sh:ro \
+            ${{ env.IMAGE_REF }} \
+            /bin/bash /tmp/95-checks.sh
 
   promote-image:
     name: Promote image
