@@ -8,6 +8,10 @@ on:
       - 'main'
     paths-ignore:
       - '**/README.md'
+  schedule:
+    # Weekly on Saturday at 10:00 UTC. Only builds when a package added by
+    # this image has an update (see check-update).
+    - cron: '0 10 * * 6'
   workflow_dispatch:
 
 concurrency:
@@ -34,10 +38,68 @@ jobs:
         uses: ./.github/actions/config
         id: set
 
+  check-update:
+    name: Check for updates
+    if: github.event_name == 'schedule'
+    needs: set-env
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      res: ${{ steps.check-update.outputs.res }}
+    steps:
+      - name: Log in to registry
+        shell: bash
+        run: echo ${{ secrets.GITHUB_TOKEN }} | podman login -u ${{ needs.set-env.outputs.REGISTRY_USER }} --password-stdin ${{ needs.set-env.outputs.REGISTRY }}
+
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v4
+
+      - name: Check update
+        id: check-update
+        env:
+          PREVIOUS_IMAGE: ${{ needs.set-env.outputs.IMAGE_REF }}:latest
+          CONTAINERFILE: Dockerfile
+        shell: bash
+        run: |
+          # Taken from AlmaLinux/atomic-workstation.
+          # A rebuild only changes the packages that this image adds to its base image. The ones
+          # that come with the base image only change when the base image does, and Dependabot
+          # bumps the pinned digest for that, which triggers a build of its own. So only look for
+          # updates of the packages added here.
+          #
+          # res:
+          #   0 - no updates
+          #   100 - updates available
+          #   anything else - the check failed (image not found, etc.), build to be safe
+          BASE_IMAGE=$(awk 'toupper($1) == "FROM" { for (i = 2; i <= NF; i++) if ($i !~ /^--/) { img = $i; break } } END { print img }' "${CONTAINERFILE}")
+          echo "Base image: ${BASE_IMAGE}"
+
+          res=0
+          BASE_PACKAGES=$(podman run --quiet --rm "${BASE_IMAGE}" rpm -qa --qf '%{NAME}\n') || res=$?
+          UPDATES=$(podman run --quiet --rm "${PREVIOUS_IMAGE}" dnf -q repoquery --upgrades --qf '%{name}') || res=$?
+
+          if [[ $res -eq 0 ]]; then
+            # Updates for packages that are not in the base image
+            RELEVANT=$(LC_ALL=C comm -23 <(echo "${UPDATES}" | grep . | LC_ALL=C sort -u) <(echo "${BASE_PACKAGES}" | LC_ALL=C sort -u) || true)
+            echo "Packages with updates:"
+            echo "${UPDATES}" | grep . | LC_ALL=C sort -u | sed 's/^/  /' || true
+            echo "Of those, added by this image (the rest come with the base image and are ignored):"
+            echo "${RELEVANT:-(none)}" | sed 's/^/  /'
+            if [[ -n "${RELEVANT}" ]]; then
+              res=100
+            fi
+          fi
+
+          echo "res=${res}" >> "$GITHUB_OUTPUT"
+          echo "Exit code: '$res'"
+
   build-image:
     name: Build image
     uses: AlmaLinux/atomic-ci/.github/workflows/build-image.yml@v13
-    needs: set-env
+    needs: [set-env, check-update]
+    if: ${{ !failure() && !cancelled() && (github.event_name != 'schedule' || needs.check-update.outputs.res != 0) }}
     with:
       image-description: "My AlmaLinux Atomic Respin"
       containerfile: Dockerfile
@@ -46,6 +108,8 @@ jobs:
       upstream-public-key: atomic-desktop.pub
       platforms: ${{ needs.set-env.outputs.PLATFORMS }}
       skip-maximize-build-space: false
+      # create-release always uploads SBOMs and fails when there are none
+      generate-sbom: true
       image-path: ${{ needs.set-env.outputs.IMAGE_PATH }}
       REGISTRY: ${{ needs.set-env.outputs.REGISTRY }}
       REGISTRY_USER: ${{ needs.set-env.outputs.REGISTRY_USER }}
@@ -60,7 +124,8 @@ jobs:
   test-image:
     name: Test image
     runs-on: ubuntu-26.04
-    needs: [set-env, build-image]
+    needs: [set-env, check-update, build-image]
+    if: ${{ !failure() && !cancelled() && (github.event_name != 'schedule' || needs.check-update.outputs.res != 0) }}
 
     env:
       IMAGE_REF: "${{ needs.build-image.outputs.image-ref }}@${{ needs.build-image.outputs.digest }}"
@@ -86,8 +151,8 @@ jobs:
 
   promote-image:
     name: Promote image
-    needs: [set-env, build-image, test-image]
-    if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    needs: [set-env, check-update, build-image, test-image]
+    if: ${{ !failure() && !cancelled() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name != 'schedule' || needs.check-update.outputs.res != 0) }}
     uses: AlmaLinux/atomic-ci/.github/workflows/retag-image.yml@v13
     with:
       image: ${{ needs.build-image.outputs.image-ref }}
@@ -106,8 +171,8 @@ jobs:
 
   create-release:
     name: Create Release
-    needs: [set-env, build-image, test-image, promote-image]
-    if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    needs: [set-env, check-update, build-image, test-image, promote-image]
+    if: ${{ !failure() && !cancelled() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name != 'schedule' || needs.check-update.outputs.res != 0) }}
     uses: AlmaLinux/atomic-ci/.github/workflows/create-release.yml@v13
     with:
       image-name: "${{ needs.set-env.outputs.IMAGE_NAME }}"
