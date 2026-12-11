@@ -102,6 +102,13 @@ jobs:
     if: ${{ !failure() && !cancelled() && (github.event_name != 'schedule' || needs.check-update.outputs.res != 0) }}
     with:
       image-description: "My AlmaLinux Atomic Respin"
+      changelog-snippet: |
+        Major Components:
+            - Kernel: <relver:kernel>
+            - Systemd: <relver:systemd>
+            - Glibc: <relver:glibc>
+            - Bootc: <relver:bootc>
+            - COSMIC: <version:cosmic-epoch>
       containerfile: Dockerfile
       image-name: "${{ needs.set-env.outputs.IMAGE_NAME }}"
       previous-image: "${{ needs.set-env.outputs.IMAGE_REF }}:latest"
