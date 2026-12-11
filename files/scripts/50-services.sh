@@ -12,7 +12,15 @@ systemctl enable systemd-oomd.service
 # (or NM is configured with dns=systemd-resolved): that switch is not made here.
 systemctl enable systemd-resolved.service
 
-# Fail the build if they aren't enabled
-for unit in systemd-oomd.service systemd-resolved.service; do
-    test "$(systemctl is-enabled "${unit}")" = enabled
-done
+# No SSH server on a desktop by default. Enable it with
+# `sudo systemctl enable --now sshd` when needed.
+systemctl disable sshd.service
+
+# Update containers that have the io.containers.autoupdate label, for every user
+systemctl --global enable podman-auto-update.timer
+
+# Homebrew: brew-setup unpacks it to /home/linuxbrew on first boot, the timers
+# keep it and its packages up to date
+systemctl enable brew-setup.service brew-update.timer brew-upgrade.timer
+
+# All of these are checked in 95-checks.sh
