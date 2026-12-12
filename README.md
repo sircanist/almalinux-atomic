@@ -30,6 +30,8 @@ top of `quay.io/almalinuxorg/atomic-desktop-gnome:10` from the
 - System flatpaks are updated every 4 hours (`flatpak-system-update.timer`); an updated app switches to the new
   version when it next starts
 - Firefox is the Flathub flatpak, not the base image's RPM (EL ships the ESR), so it gets new releases on release day
+- Caffeine GNOME extension (EPEL), enabled by default: a top bar toggle that keeps the screen on and stops
+  auto suspend
 - Default flatpaks: Flatseal, Warehouse, BoxBuddy, Firefox, Thunderbird, VLC. They are installed on
   boot, and installed again if removed.
 

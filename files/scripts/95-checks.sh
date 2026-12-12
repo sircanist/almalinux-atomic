@@ -118,7 +118,8 @@ done
 echo "=== Packages"
 for pkg in nss-mdns ntfs-3g ntfsprogs NetworkManager-config-connectivity-redhat \
     lame-libs libjxl libcamera gstreamer1-plugins-bad-free-libs \
-    distrobox buildah btrfs-progs fzf gh htop fastfetch gcc git-core neovim; do
+    distrobox buildah btrfs-progs fzf gh htop fastfetch gcc git-core neovim \
+    gnome-shell-extension-caffeine; do
     check "${pkg} installed" rpm -q "${pkg}"
 done
 # Homebrew is installed by users with the official installer, not shipped
@@ -139,6 +140,7 @@ for app in com.github.tchx84.Flatseal io.github.flattool.Warehouse io.github.dvl
 done
 check "com.google.Chrome not in the default flatpaks" bash -c "! grep -qx com.google.Chrome /etc/flatpak/default-flatpaks/system/install"
 check "no Firefox RPM (Firefox is the flatpak)" bash -c "! rpm -q firefox"
+check "Caffeine extension is enabled by default" bash -c "gsettings get org.gnome.shell enabled-extensions 2>/dev/null | grep -q \"'caffeine@patapon.info'\""
 check "GNOME dash points at the Firefox flatpak" bash -c "gsettings get org.gnome.shell favorite-apps 2>/dev/null | grep -q \"'org.mozilla.firefox.desktop'\""
 
 echo "=== Container signature policy"
