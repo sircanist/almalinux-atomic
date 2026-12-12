@@ -60,7 +60,7 @@ It lives in `/home/linuxbrew` (on `/var/home`, kept across image updates) and on
 ### How updates get in
 
 - **New base image or other image dependency:** Dependabot checks the `FROM` lines in the [Dockerfile](Dockerfile)
-  daily ([config](.github/dependabot.yml)) and opens a PR, possibly after GitHub's default 3-day cooldown. The
+  daily ([config](.github/dependabot.yml)) and opens a PR after a one-day cooldown (GitHub's default is 3 days). The
   [auto-merge workflow](.github/workflows/auto-merge-dependabot.yml) merges it when the required checks pass
   (`Build image / Create Manifest`, `Test image`); the merge publishes a new `latest`.
 - **Packages this image adds** (NVIDIA driver, EPEL tools, ...): the weekly build (Saturday 10:00 UTC) rebuilds

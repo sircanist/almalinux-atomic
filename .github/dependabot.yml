@@ -11,6 +11,10 @@ updates:
     schedule:
       interval: "daily"
       time: "07:00"
+    # Wait a day after a release before opening a PR: up to date quickly, but a
+    # broken or pulled release usually gets noticed (and fixed) within that time
+    cooldown:
+      default-days: 1
     open-pull-requests-limit: 5
     groups:
       gha-almalinux-atomic-ci:
@@ -50,6 +54,10 @@ updates:
     schedule:
       interval: "daily"
       time: "07:00"
+    # Wait a day after a release before opening a PR: up to date quickly, but a
+    # broken or pulled release usually gets noticed (and fixed) within that time
+    cooldown:
+      default-days: 1
     open-pull-requests-limit: 5
     ignore:
       - dependency-name: "*"
