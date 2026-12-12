@@ -23,6 +23,23 @@ dnf install -y \
     ptyxis \
     wl-clipboard
 
+# Desktop defaults Fedora Workstation has and the EL GNOME image lacks:
+# - nss-mdns (EPEL): resolve .local names (printer.local, nas.local), enabled
+#   in /etc/nsswitch.conf through authselect below. mDNS itself is allowed in
+#   the firewall in 50-services.sh.
+# - ntfs-3g, ntfsprogs (EPEL): the EL kernel has no NTFS driver (no ntfs3), so
+#   without these NTFS drives and Windows partitions can't be mounted
+# - NetworkManager-config-connectivity-redhat: connectivity checks against
+#   static.redhat.com every 5 min, so GNOME shows captive portal logins
+#   (hotel/airport Wi-Fi). It also sets net.ipv4.conf.all.rp_filter = 0,
+#   which connectivity checking needs.
+dnf install -y \
+    nss-mdns \
+    ntfs-3g \
+    ntfsprogs \
+    NetworkManager-config-connectivity-redhat
+authselect enable-feature with-mdns4
+
 # Homebrew isn't preinstalled (see README), but it needs these to install
 # with its official installer and to build formulae. Neither gcc nor git is in
 # the base image (file, which it also needs, is).

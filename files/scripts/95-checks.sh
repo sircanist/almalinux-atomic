@@ -104,18 +104,20 @@ unit_state nvidia-cdi-refresh.path enabled
 
 echo "=== Firewall"
 check "firewall default zone is public" bash -c "firewall-offline-cmd --get-default-zone 2>/dev/null | grep -qx public"
+check ".local names resolve via mDNS (nsswitch)" grep -q '^hosts:.*mdns4_minimal' /etc/nsswitch.conf
 check "firewall allows mDNS (printer discovery)" bash -c "firewall-offline-cmd --zone=public --query-service=mdns 2>/dev/null | grep -qx yes"
 
 echo "=== zram, login"
 check "zram-generator installed" rpm -q zram-generator
 check "zram config sets a size" grep -q '^zram-size *=' /usr/lib/systemd/zram-generator.conf
 AUTHSELECT="$(authselect current 2>/dev/null || true)"
-for feature in with-fingerprint with-silent-lastlog; do
+for feature in with-fingerprint with-silent-lastlog with-mdns4; do
     if grep -q -- "- ${feature}$" <<<"${AUTHSELECT}"; then ok "authselect ${feature}"; else fail "authselect ${feature} not enabled"; fi
 done
 
 echo "=== Packages"
-for pkg in lame-libs libjxl libcamera gstreamer1-plugins-bad-free-libs \
+for pkg in nss-mdns ntfs-3g ntfsprogs NetworkManager-config-connectivity-redhat \
+    lame-libs libjxl libcamera gstreamer1-plugins-bad-free-libs \
     distrobox buildah btrfs-progs fzf gh htop fastfetch gcc git-core neovim; do
     check "${pkg} installed" rpm -q "${pkg}"
 done
