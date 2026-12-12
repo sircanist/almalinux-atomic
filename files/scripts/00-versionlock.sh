@@ -6,8 +6,10 @@ set -xeuo pipefail
 # ships them, so a dnf transaction later in this build can't swap them out:
 # - the kernel: the NVIDIA kmod and the initramfs are built against it, and a
 #   second kernel would break the image
-# - the COSMIC desktop: an EL/EPEL package with a higher version could
-#   otherwise replace a build from the COPR it comes from
+# - anything the base image installed from a COPR: an EL/EPEL package with a
+#   higher version could otherwise replace it. The GNOME base image installs
+#   GNOME from EL itself, so this list is normally empty; it stays as a
+#   safeguard in case the base image starts using a COPR.
 # If a later install needs a different version, dnf fails and so does the build.
 # 95-checks.sh compares against the snapshot taken here.
 
@@ -18,15 +20,13 @@ dnf install -y 'dnf-command(versionlock)'
 mapfile -t KERNEL_PKGS < <(rpm -qa --qf '%{NAME}\t%{SOURCERPM}\n' | awk -F'\t' '$2 ~ /^kernel-[0-9]/ {print $1}' | sort -u)
 test "${#KERNEL_PKGS[@]}" -gt 0
 
-# COSMIC: the union of three independent signals, so a change to one of them
-# upstream (COPR renamed or moved, vendor string changed, COSMIC moved to
-# EPEL) doesn't silently leave the desktop unlocked:
+# COPR packages: the union of two independent signals:
 # 1. installed packages built by any COPR (rpm vendor "Fedora Copr - user ...")
 mapfile -t BY_VENDOR < <(rpm -qa --qf '%{NAME}\t%{VENDOR}\n' | awk -F'\t' '$2 ~ /^Fedora Copr/ {print $1}')
 # 2. installed packages whose exact build (epoch, version, release, arch) an
 #    enabled COPR repository provides. Matching on the name alone would also
-#    lock EL packages the COPR happens to rebuild (pipewire, libcamera, ...),
-#    and a later install that pulls the COPR's newer subpackages then fails.
+#    lock EL packages the COPR happens to rebuild, and a later install that
+#    pulls the COPR's newer subpackages then fails.
 mapfile -t COPR_REPOS < <(dnf -q repolist --enabled | awk 'NR > 1 && $1 ~ /^copr:/ {print $1}')
 BY_REPO=()
 if [[ "${#COPR_REPOS[@]}" -gt 0 ]]; then
@@ -37,17 +37,15 @@ if [[ "${#COPR_REPOS[@]}" -gt 0 ]]; then
         <(rpm -qa --qf '%{NAME} %{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}\n' | sort -u) \
         | cut -d' ' -f1 | sort -u)
 fi
-# 3. the COSMIC packages themselves, wherever they come from
-mapfile -t BY_NAME < <(rpm -qa --qf '%{NAME}\n' 'cosmic-*')
 
-# The desktop must be there: fail if the base image has no COSMIC at all
-test "${#BY_NAME[@]}" -gt 0
+# The desktop must be there: fail if the base image has no GNOME
+rpm -q gnome-shell gdm
 
-mapfile -t DESKTOP_PKGS < <(printf '%s\n' "${BY_VENDOR[@]}" "${BY_REPO[@]}" "${BY_NAME[@]}" | grep . | sort -u)
-echo "Locking ${#KERNEL_PKGS[@]} kernel and ${#DESKTOP_PKGS[@]} desktop packages" \
-    "(by COPR vendor: ${#BY_VENDOR[@]}, in COPR repos: ${#BY_REPO[@]}, cosmic-*: ${#BY_NAME[@]})"
+mapfile -t COPR_PKGS < <(printf '%s\n' "${BY_VENDOR[@]}" "${BY_REPO[@]}" | grep . | sort -u || true)
+echo "Locking ${#KERNEL_PKGS[@]} kernel and ${#COPR_PKGS[@]} COPR packages" \
+    "(by COPR vendor: ${#BY_VENDOR[@]}, in COPR repos: ${#BY_REPO[@]})"
 
-dnf versionlock add "${KERNEL_PKGS[@]}" "${DESKTOP_PKGS[@]}"
+dnf versionlock add "${KERNEL_PKGS[@]}" "${COPR_PKGS[@]}"
 
-rpm -q --qf '%{NAME}-%{EVR}.%{ARCH}\n' "${KERNEL_PKGS[@]}" "${DESKTOP_PKGS[@]}" | sort -u > /tmp/locked-packages.before
+rpm -q --qf '%{NAME}-%{EVR}.%{ARCH}\n' "${KERNEL_PKGS[@]}" "${COPR_PKGS[@]}" | sort -u > /tmp/locked-packages.before
 cat /tmp/locked-packages.before

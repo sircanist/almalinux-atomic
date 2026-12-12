@@ -16,8 +16,9 @@ dnf install -y \
     neovim \
     systemd-{container,oomd}
 
-# Docker Sandboxes (sbx) can only open terminals from a fixed list that doesn't
-# include cosmic-term, and it needs a clipboard tool for copy/paste
+# Docker Sandboxes (sbx) can only open terminals from a fixed list (GNOME's
+# Ptyxis is on it, and the base image normally ships it already), and it needs
+# a clipboard tool for copy/paste
 dnf install -y \
     ptyxis \
     wl-clipboard
@@ -30,7 +31,7 @@ dnf install -y \
     git-core
 
 # Enable polkit rules for fingerprint sensors via fprintd
-# (cosmic-greeter in the base image already pulls in fprintd-pam)
+dnf install -y fprintd-pam
 authselect enable-feature with-fingerprint
 
 # Don't show the last login on each login (it makes logins slow)

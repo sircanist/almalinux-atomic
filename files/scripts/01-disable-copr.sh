@@ -2,12 +2,12 @@
 
 set -xeuo pipefail
 
-# Trust COPR repositories only for what the base image installed from them (the
-# COSMIC desktop, version-locked in 00-versionlock.sh, which reads the enabled
-# COPR repos and so has to run first). Turn them off for the rest of this build,
-# so nothing this image adds comes from a COPR (they also rebuild EL packages
-# like libcamera at newer versions), and on installed systems. COSMIC updates
-# come with the base image, not from the COPR.
+# Trust COPR repositories only for what the base image installed from them
+# (version-locked in 00-versionlock.sh, which reads the enabled COPR repos and
+# so has to run first). The GNOME base image normally enables none, so this is
+# a safeguard. Turn them off for the rest of this build, so nothing this image
+# adds comes from a COPR (they also rebuild EL packages at newer versions), and
+# on installed systems.
 # To install from one on purpose: dnf --enablerepo='copr:*' ...
 # Checked in 95-checks.sh.
 

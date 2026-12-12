@@ -109,7 +109,7 @@ jobs:
             - Systemd: <relver:systemd>
             - Glibc: <relver:glibc>
             - Bootc: <relver:bootc>
-            - COSMIC: <version:cosmic-epoch>
+            - GNOME: <relver:gnome-shell>
       containerfile: Dockerfile
       image-name: "${{ needs.set-env.outputs.IMAGE_NAME }}"
       previous-image: "${{ needs.set-env.outputs.IMAGE_REF }}:latest"

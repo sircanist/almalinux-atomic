@@ -1,7 +1,7 @@
 # almalinux-atomic
 
-AlmaLinux 10 Atomic with the COSMIC desktop, as a [bootc](https://github.com/containers/bootc) image built on
-top of `quay.io/almalinuxorg/atomic-desktop-cosmic:10` from the
+AlmaLinux 10 Atomic with the GNOME desktop, as a [bootc](https://github.com/containers/bootc) image built on
+top of `quay.io/almalinuxorg/atomic-desktop-gnome:10` from the
 [AlmaLinux Atomic SIG](https://wiki.almalinux.org/sigs/Atomic.html).
 
 - **Image:** `ghcr.io/sircanist/almalinux-atomic:latest` (signed with [`cosign.pub`](cosign.pub))
@@ -91,10 +91,10 @@ Then update the date above.
 
 - [`files/system/`](files/system/) is copied into the image as is.
 - [`files/scripts/`](files/scripts/) run in order during the build, then `cleanup.sh`:
-  - `00-versionlock.sh` locks the kernel and COSMIC packages to the base image's versions
-  - `01-disable-copr.sh` turns off the COPR repos the base image enables (COSMIC comes from one), for the rest
-    of the build and on installed systems: nothing this image adds comes from a COPR, and COSMIC updates come
-    with the base image. To use one anyway: `--enablerepo='copr:*'`
+  - `00-versionlock.sh` locks the kernel (and anything the base image installed from a COPR, normally nothing)
+    to the base image's versions
+  - `01-disable-copr.sh` turns off any COPR repos the base image enables, for the rest of the build and on
+    installed systems: nothing this image adds comes from a COPR. To use one anyway: `--enablerepo='copr:*'`
   - `10-base.sh` … `50-services.sh` add packages, the NVIDIA driver, flatpaks and service defaults
   - `80-initramfs.sh` rebuilds the initramfs after the driver is in place
   - `90-signing.sh`, `91-image-info.sh` come from the AlmaLinux template
