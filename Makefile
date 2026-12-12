@@ -18,6 +18,10 @@ QEMU_ISO ?= ./output/install.iso
 
 .ONESHELL:
 
+# Add an EL/EPEL package to the image: make add-pkg PKG=gh [DESC="GitHub CLI (gh)"]
+add-pkg:
+	./tools/add-pkg.sh "$(PKG)" "$(DESC)"
+
 clean:
 	$(SUDO) rm -rf ./output
 
