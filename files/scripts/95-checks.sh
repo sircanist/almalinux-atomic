@@ -35,6 +35,7 @@ KVER="${KERNELS[0]}"
 INITRAMFS="/usr/lib/modules/${KVER}/initramfs.img"
 check "initramfs exists for ${KVER}" test -s "${INITRAMFS}"
 check "initramfs has the NVIDIA nouveau blacklist" bash -c "lsinitrd '${INITRAMFS}' | grep -q 'modprobe.d/00-nouveau-blacklist.conf'"
+check "initramfs has no iSCSI drivers (50-omit-iscsi.conf)" bash -c "! lsinitrd '${INITRAMFS}' | grep -qE '/(bnx2i|cnic|iscsi_tcp)\.ko'"
 
 echo "=== Version locks"
 # The snapshot only exists during the build (00-versionlock.sh writes it)
@@ -88,6 +89,11 @@ echo "=== Services"
 unit_state cosmic-greeter.service enabled
 unit_state systemd-oomd.service enabled
 unit_state sshd.service disabled
+unit_state NetworkManager-wait-online.service disabled
+unit_state iscsi.service masked
+for unit in iscsid.socket iscsiuio.socket iscsi-starter.service iscsi-onboot.service; do
+    unit_state "${unit}" disabled
+done
 unit_state --global podman-auto-update.timer enabled
 unit_state nvidia-cdi-refresh.path enabled
 

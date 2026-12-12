@@ -11,6 +11,27 @@ systemctl enable systemd-oomd.service
 # `sudo systemctl enable --now sshd` when needed.
 systemctl disable sshd.service
 
+# Don't hold up boot waiting for the network. Nothing on a desktop needs it
+# before login, and the units that do order themselves after
+# network-online.target still start (it's just reached at once). The default
+# flatpak install (system-flatpak-setup.timer) runs 30s after boot, by which
+# time the network is normally up. Re-enable with
+# `sudo systemctl enable NetworkManager-wait-online.service` for network mounts
+# in /etc/fstab.
+systemctl disable NetworkManager-wait-online.service
+
+# No iSCSI on a desktop. iscsi.service also delays the login screen even when
+# no iSCSI target is configured: on every interface "up", NetworkManager's
+# 04-iscsi dispatcher script queues `systemctl reload iscsi.service`. That job
+# waits for network-online.target (iscsi.service is ordered after it), and
+# remote-fs.target, which the greeter comes after, waits for the job.
+# Disabling isn't enough (the reload still queues), so mask iscsi.service: a
+# reload of a masked unit fails at once. Turn it back on with
+# `sudo systemctl unmask iscsi.service` and
+# `sudo systemctl enable iscsid.socket iscsiuio.socket iscsi-starter.service iscsi-onboot.service`.
+systemctl disable iscsid.socket iscsiuio.socket iscsi-starter.service iscsi-onboot.service
+systemctl mask iscsi.service
+
 # Update containers that have the io.containers.autoupdate label, for every user
 systemctl --global enable podman-auto-update.timer
 
