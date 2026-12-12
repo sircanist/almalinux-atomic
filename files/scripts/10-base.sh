@@ -47,6 +47,11 @@ dnf install -y \
     gcc \
     git-core
 
+# Caffeine (EPEL): a top bar toggle that keeps the screen on and stops
+# auto suspend. Enabled for every user by default in
+# files/system/usr/share/glib-2.0/schemas/20_almalinux-atomic.gschema.override.
+dnf install -y gnome-shell-extension-caffeine
+
 # Enable polkit rules for fingerprint sensors via fprintd
 dnf install -y fprintd-pam
 authselect enable-feature with-fingerprint
