@@ -13,6 +13,7 @@ dnf install -y \
     buildah \
     fzf \
     gh \
+    neovim \
     systemd-{container,oomd}
 
 # Docker Sandboxes (sbx) can only open terminals from a fixed list that doesn't
