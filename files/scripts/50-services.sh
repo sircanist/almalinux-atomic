@@ -35,4 +35,28 @@ systemctl mask iscsi.service
 # Update containers that have the io.containers.autoupdate label, for every user
 systemctl --global enable podman-auto-update.timer
 
+# Upgrade the packages inside every user's distrobox containers once a week
+# (files/system/usr/lib/systemd/user/distrobox-upgrade.*). It only runs the
+# containers' package managers; it doesn't move them to a newer image.
+systemctl --global enable distrobox-upgrade.timer
+
+# mise tools (files/system/usr/lib/systemd/user/mise-upgrade.*), for every user
+# with a ~/.config/mise/config.toml (new users get one from /etc/skel):
+# installed/upgraded weekly. Before that, mise installs a missing tool the
+# first time it's run in a shell (not_found_auto_install, on by default). The
+# skeleton config only takes releases that are at least 2 days old.
+systemctl --global enable mise-upgrade.timer
+
+# Update system flatpaks every 4 hours, starting 5 min after boot, so Firefox
+# (a flatpak, see 40-flatpaks.sh) gets new releases quickly. Updated apps
+# switch to the new version the next time they start.
+systemctl enable flatpak-system-update.timer
+
+# Allow mDNS (UDP 5353) in the default firewall zone, so network printers,
+# scanners and other devices that announce themselves via Avahi are found.
+# EL's public zone doesn't allow it (Fedora Workstation does): without it the
+# devices' replies are dropped and CUPS and print dialogs find nothing. This
+# also lets this machine answer mDNS queries on the local network.
+firewall-offline-cmd --zone=public --add-service=mdns
+
 # All of these are checked in 95-checks.sh

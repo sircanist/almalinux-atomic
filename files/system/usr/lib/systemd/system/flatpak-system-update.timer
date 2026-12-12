@@ -1,0 +1,10 @@
+[Unit]
+Description=Update system flatpaks every 4 hours
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=4h
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

@@ -16,11 +16,29 @@ dnf install -y \
     neovim \
     systemd-{container,oomd}
 
-# Docker Sandboxes (sbx) can only open terminals from a fixed list that doesn't
-# include cosmic-term, and it needs a clipboard tool for copy/paste
+# Docker Sandboxes (sbx) can only open terminals from a fixed list (GNOME's
+# Ptyxis is on it, and the base image normally ships it already), and it needs
+# a clipboard tool for copy/paste
 dnf install -y \
     ptyxis \
     wl-clipboard
+
+# Desktop defaults Fedora Workstation has and the EL GNOME image lacks:
+# - nss-mdns (EPEL): resolve .local names (printer.local, nas.local), enabled
+#   in /etc/nsswitch.conf through authselect below. mDNS itself is allowed in
+#   the firewall in 50-services.sh.
+# - ntfs-3g, ntfsprogs (EPEL): the EL kernel has no NTFS driver (no ntfs3), so
+#   without these NTFS drives and Windows partitions can't be mounted
+# - NetworkManager-config-connectivity-redhat: connectivity checks against
+#   static.redhat.com every 5 min, so GNOME shows captive portal logins
+#   (hotel/airport Wi-Fi). It also sets net.ipv4.conf.all.rp_filter = 0,
+#   which connectivity checking needs.
+dnf install -y \
+    nss-mdns \
+    ntfs-3g \
+    ntfsprogs \
+    NetworkManager-config-connectivity-redhat
+authselect enable-feature with-mdns4
 
 # Homebrew isn't preinstalled (see README), but it needs these to install
 # with its official installer and to build formulae. Neither gcc nor git is in
@@ -30,7 +48,7 @@ dnf install -y \
     git-core
 
 # Enable polkit rules for fingerprint sensors via fprintd
-# (cosmic-greeter in the base image already pulls in fprintd-pam)
+dnf install -y fprintd-pam
 authselect enable-feature with-fingerprint
 
 # Don't show the last login on each login (it makes logins slow)

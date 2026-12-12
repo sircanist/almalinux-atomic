@@ -78,8 +78,9 @@ jobs:
 
           res=0
           BASE_PACKAGES=$(podman run --quiet --rm "${BASE_IMAGE}" rpm -qa --qf '%{NAME}\n') || res=$?
-          # almalinux-nvidia is disabled in the image (20-nvidia.sh): enable it here to see driver updates
-          UPDATES=$(podman run --quiet --rm "${PREVIOUS_IMAGE}" dnf -q repoquery --upgrades --enablerepo=almalinux-nvidia --qf '%{name}') || res=$?
+          # almalinux-nvidia (20-nvidia.sh) and mise (12-mise.sh) are disabled in the image: enable them
+          # here to see driver and mise updates
+          UPDATES=$(podman run --quiet --rm "${PREVIOUS_IMAGE}" dnf -q repoquery --upgrades --enablerepo=almalinux-nvidia --enablerepo=mise --qf '%{name}') || res=$?
 
           if [[ $res -eq 0 ]]; then
             # Updates for packages that are not in the base image
@@ -109,7 +110,7 @@ jobs:
             - Systemd: <relver:systemd>
             - Glibc: <relver:glibc>
             - Bootc: <relver:bootc>
-            - COSMIC: <version:cosmic-epoch>
+            - GNOME: <relver:gnome-shell>
       containerfile: Dockerfile
       image-name: "${{ needs.set-env.outputs.IMAGE_NAME }}"
       previous-image: "${{ needs.set-env.outputs.IMAGE_REF }}:latest"

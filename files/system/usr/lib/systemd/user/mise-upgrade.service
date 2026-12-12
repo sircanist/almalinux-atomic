@@ -1,0 +1,11 @@
+[Unit]
+Description=Install missing and upgrade outdated mise tools
+Documentation=https://mise.jdx.dev/cli/upgrade.html
+ConditionPathExists=%h/.config/mise/config.toml
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/mise install --yes
+ExecStart=/usr/bin/mise upgrade --yes
+Nice=19
+IOSchedulingClass=idle

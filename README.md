@@ -1,7 +1,7 @@
 # almalinux-atomic
 
-AlmaLinux 10 Atomic with the COSMIC desktop, as a [bootc](https://github.com/containers/bootc) image built on
-top of `quay.io/almalinuxorg/atomic-desktop-cosmic:10` from the
+AlmaLinux 10 Atomic with the GNOME desktop, as a [bootc](https://github.com/containers/bootc) image built on
+top of `quay.io/almalinuxorg/atomic-desktop-gnome:10` from the
 [AlmaLinux Atomic SIG](https://wiki.almalinux.org/sigs/Atomic.html).
 
 - **Image:** `ghcr.io/sircanist/almalinux-atomic:latest` (signed with [`cosign.pub`](cosign.pub))
@@ -16,7 +16,21 @@ top of `quay.io/almalinuxorg/atomic-desktop-cosmic:10` from the
 - distrobox, buildah, htop, ncdu, powertop, fastfetch, fzf, GitHub CLI (gh), btrfs-progs, JetBrains Mono, neovim; gcc and git for Homebrew
 - zram swap, systemd-oomd, fingerprint login
 - `podman-auto-update.timer` for all users; sshd is off
-- Default flatpaks: Flatseal, Warehouse, BoxBuddy, Firefox, Thunderbird, Chrome, VLC. They are installed on
+- mDNS allowed in the firewall, so network printers and other devices are discovered, and `.local` names
+  resolve (nss-mdns)
+- NTFS support (ntfs-3g; the EL kernel has no NTFS driver)
+- Captive portal detection for hotel/airport Wi-Fi (NetworkManager connectivity checks against
+  static.redhat.com every 5 minutes)
+- Weekly `distrobox upgrade --all` for all users (`distrobox-upgrade.timer`): upgrades the packages inside
+  distrobox containers, not their base image
+- mise, from its official RPM repo (it updates with the image). New users get a mise config from
+  `/etc/skel` (claude and Docker Sandboxes `sbx`, latest releases that are at least 2 days old) and shell
+  activation in `~/.bashrc.d/mise.sh`. A missing tool is installed the first time it's run in a shell, and
+  `mise-upgrade.timer` installs/upgrades the tools weekly for every user with a `~/.config/mise/config.toml`
+- System flatpaks are updated every 4 hours (`flatpak-system-update.timer`); an updated app switches to the new
+  version when it next starts
+- Firefox is the Flathub flatpak, not the base image's RPM (EL ships the ESR), so it gets new releases on release day
+- Default flatpaks: Flatseal, Warehouse, BoxBuddy, Firefox, Thunderbird, VLC. They are installed on
   boot, and installed again if removed.
 
 ## Using it
@@ -91,11 +105,11 @@ Then update the date above.
 
 - [`files/system/`](files/system/) is copied into the image as is.
 - [`files/scripts/`](files/scripts/) run in order during the build, then `cleanup.sh`:
-  - `00-versionlock.sh` locks the kernel and COSMIC packages to the base image's versions
-  - `01-disable-copr.sh` turns off the COPR repos the base image enables (COSMIC comes from one), for the rest
-    of the build and on installed systems: nothing this image adds comes from a COPR, and COSMIC updates come
-    with the base image. To use one anyway: `--enablerepo='copr:*'`
-  - `10-base.sh` … `50-services.sh` add packages, the NVIDIA driver, flatpaks and service defaults
+  - `00-versionlock.sh` locks the kernel (and anything the base image installed from a COPR, normally nothing)
+    to the base image's versions
+  - `01-disable-copr.sh` turns off any COPR repos the base image enables, for the rest of the build and on
+    installed systems: nothing this image adds comes from a COPR. To use one anyway: `--enablerepo='copr:*'`
+  - `10-base.sh` … `50-services.sh` add packages, mise, the NVIDIA driver, flatpaks and service defaults
   - `80-initramfs.sh` rebuilds the initramfs after the driver is in place
   - `90-signing.sh`, `91-image-info.sh` come from the AlmaLinux template
   - `95-checks.sh` fails the build if the image isn't as intended. The `Test image` job runs it again against

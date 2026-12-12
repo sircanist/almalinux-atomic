@@ -43,15 +43,16 @@ if [[ -f /tmp/locked-packages.before ]]; then
     # shellcheck disable=SC2046 # one package name per word
     AFTER="$(rpm -q --qf '%{NAME}-%{EVR}.%{ARCH}\n' $(sed -E 's/-[^-]+-[^-]+$//' /tmp/locked-packages.before) | sort)"
     if diff -u /tmp/locked-packages.before <(echo "${AFTER}"); then
-        ok "locked kernel and COSMIC packages unchanged by this build"
+        ok "locked kernel (and COPR) packages unchanged by this build"
     else
-        fail "locked kernel or COSMIC packages changed during the build (diff above)"
+        fail "locked kernel or COPR packages changed during the build (diff above)"
     fi
 else
     echo "skip  no build snapshot (not running in the build)"
 fi
-check "COSMIC desktop installed" rpm -q cosmic-session cosmic-comp cosmic-greeter
-check "kernel and COSMIC packages are version-locked" bash -c "grep -q '^kernel-core-' /etc/dnf/plugins/versionlock.list && grep -q '^cosmic-comp-' /etc/dnf/plugins/versionlock.list"
+check "GNOME desktop installed" rpm -q gnome-shell mutter gdm
+check "kernel is version-locked" grep -q '^kernel-core-' /etc/dnf/plugins/versionlock.list
+check "ptyxis installed" rpm -q ptyxis
 
 echo "=== NVIDIA"
 for mod in nvidia nvidia_drm nvidia_modeset nvidia_uvm; do
@@ -77,6 +78,7 @@ c.read(sys.argv[1])
 sys.exit(0 if c[sys.argv[2]].get("enabled", "1").strip().lower() in ("0", "false", "no") else 1)' "$@"
 }
 check "almalinux-nvidia repo is disabled" repo_disabled /etc/yum.repos.d/almalinux-nvidia.repo almalinux-nvidia
+check "mise repo is disabled" repo_disabled /etc/yum.repos.d/mise.repo mise
 check "no COPR repo is enabled (01-disable-copr.sh)" python3 -c 'import configparser, glob, sys
 enabled = []
 for path in glob.glob("/etc/yum.repos.d/*.repo"):
@@ -86,7 +88,7 @@ for path in glob.glob("/etc/yum.repos.d/*.repo"):
 sys.exit(1 if enabled else 0)'
 
 echo "=== Services"
-unit_state cosmic-greeter.service enabled
+unit_state gdm.service enabled
 unit_state systemd-oomd.service enabled
 unit_state sshd.service disabled
 unit_state NetworkManager-wait-online.service disabled
@@ -95,18 +97,27 @@ for unit in iscsid.socket iscsiuio.socket iscsi-starter.service iscsi-onboot.ser
     unit_state "${unit}" disabled
 done
 unit_state --global podman-auto-update.timer enabled
+unit_state --global distrobox-upgrade.timer enabled
+unit_state --global mise-upgrade.timer enabled
+unit_state flatpak-system-update.timer enabled
 unit_state nvidia-cdi-refresh.path enabled
+
+echo "=== Firewall"
+check "firewall default zone is public" bash -c "firewall-offline-cmd --get-default-zone 2>/dev/null | grep -qx public"
+check ".local names resolve via mDNS (nsswitch)" grep -q '^hosts:.*mdns4_minimal' /etc/nsswitch.conf
+check "firewall allows mDNS (printer discovery)" bash -c "firewall-offline-cmd --zone=public --query-service=mdns 2>/dev/null | grep -qx yes"
 
 echo "=== zram, login"
 check "zram-generator installed" rpm -q zram-generator
 check "zram config sets a size" grep -q '^zram-size *=' /usr/lib/systemd/zram-generator.conf
 AUTHSELECT="$(authselect current 2>/dev/null || true)"
-for feature in with-fingerprint with-silent-lastlog; do
+for feature in with-fingerprint with-silent-lastlog with-mdns4; do
     if grep -q -- "- ${feature}$" <<<"${AUTHSELECT}"; then ok "authselect ${feature}"; else fail "authselect ${feature} not enabled"; fi
 done
 
 echo "=== Packages"
-for pkg in lame-libs libjxl libcamera gstreamer1-plugins-bad-free-libs \
+for pkg in nss-mdns ntfs-3g ntfsprogs NetworkManager-config-connectivity-redhat \
+    lame-libs libjxl libcamera gstreamer1-plugins-bad-free-libs \
     distrobox buildah btrfs-progs fzf gh htop fastfetch gcc git-core neovim; do
     check "${pkg} installed" rpm -q "${pkg}"
 done
@@ -114,11 +125,21 @@ done
 check "no preinstalled Homebrew tarball" test ! -e /usr/share/homebrew.tar.zst
 check "no Homebrew setup or upgrade units" bash -c "! ls /usr/lib/systemd/system/brew-* 2>/dev/null | grep -q ."
 
+echo "=== mise"
+check "mise installed from its repo" bash -c "rpm -q mise && /usr/bin/mise --version"
+check "skeleton has a mise config" test -s /etc/skel/.config/mise/config.toml
+check "skeleton mise config waits 2 days for releases" grep -qx 'minimum_release_age = "2d"' /etc/skel/.config/mise/config.toml
+check "skeleton activates mise in bash" test -s /etc/skel/.bashrc.d/mise.sh
+check "skeleton .bashrc reads ~/.bashrc.d" grep -q 'bashrc.d' /etc/skel/.bashrc
+
 echo "=== Flatpaks"
 for app in com.github.tchx84.Flatseal io.github.flattool.Warehouse io.github.dvlv.boxbuddyrs \
-    org.mozilla.Thunderbird com.google.Chrome org.videolan.VLC; do
+    org.mozilla.firefox org.mozilla.Thunderbird org.videolan.VLC; do
     check "${app} in the default flatpaks" grep -qx "${app}" /etc/flatpak/default-flatpaks/system/install
 done
+check "com.google.Chrome not in the default flatpaks" bash -c "! grep -qx com.google.Chrome /etc/flatpak/default-flatpaks/system/install"
+check "no Firefox RPM (Firefox is the flatpak)" bash -c "! rpm -q firefox"
+check "GNOME dash points at the Firefox flatpak" bash -c "gsettings get org.gnome.shell favorite-apps 2>/dev/null | grep -q \"'org.mozilla.firefox.desktop'\""
 
 echo "=== Container signature policy"
 # A policy.json requirement whose key file is missing rejects every pull from
