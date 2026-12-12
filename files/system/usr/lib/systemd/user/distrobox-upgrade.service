@@ -1,0 +1,9 @@
+[Unit]
+Description=Upgrade the packages in all distrobox containers
+Documentation=man:distrobox-upgrade(1)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/distrobox upgrade --all
+Nice=19
+IOSchedulingClass=idle

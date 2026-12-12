@@ -35,4 +35,14 @@ systemctl mask iscsi.service
 # Update containers that have the io.containers.autoupdate label, for every user
 systemctl --global enable podman-auto-update.timer
 
+# Upgrade the packages inside every user's distrobox containers once a week
+# (files/system/usr/lib/systemd/user/distrobox-upgrade.*). It only runs the
+# containers' package managers; it doesn't move them to a newer image.
+systemctl --global enable distrobox-upgrade.timer
+
+# Update system flatpaks every 4 hours, starting 5 min after boot, so Firefox
+# (a flatpak, see 40-flatpaks.sh) gets new releases quickly. Updated apps
+# switch to the new version the next time they start.
+systemctl enable flatpak-system-update.timer
+
 # All of these are checked in 95-checks.sh

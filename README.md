@@ -16,8 +16,12 @@ top of `quay.io/almalinuxorg/atomic-desktop-gnome:10` from the
 - distrobox, buildah, htop, ncdu, powertop, fastfetch, fzf, GitHub CLI (gh), btrfs-progs, JetBrains Mono, neovim; gcc and git for Homebrew
 - zram swap, systemd-oomd, fingerprint login
 - `podman-auto-update.timer` for all users; sshd is off
-- Firefox and GNOME Software come with the GNOME base image (as RPMs)
-- Default flatpaks: Flatseal, Warehouse, BoxBuddy, Thunderbird, VLC. They are installed on
+- Weekly `distrobox upgrade --all` for all users (`distrobox-upgrade.timer`): upgrades the packages inside
+  distrobox containers, not their base image
+- System flatpaks are updated every 4 hours (`flatpak-system-update.timer`); an updated app switches to the new
+  version when it next starts
+- Firefox is the Flathub flatpak, not the base image's RPM (EL ships the ESR), so it gets new releases on release day
+- Default flatpaks: Flatseal, Warehouse, BoxBuddy, Firefox, Thunderbird, VLC. They are installed on
   boot, and installed again if removed.
 
 ## Using it

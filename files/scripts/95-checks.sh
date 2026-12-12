@@ -96,6 +96,8 @@ for unit in iscsid.socket iscsiuio.socket iscsi-starter.service iscsi-onboot.ser
     unit_state "${unit}" disabled
 done
 unit_state --global podman-auto-update.timer enabled
+unit_state --global distrobox-upgrade.timer enabled
+unit_state flatpak-system-update.timer enabled
 unit_state nvidia-cdi-refresh.path enabled
 
 echo "=== zram, login"
@@ -117,13 +119,12 @@ check "no Homebrew setup or upgrade units" bash -c "! ls /usr/lib/systemd/system
 
 echo "=== Flatpaks"
 for app in com.github.tchx84.Flatseal io.github.flattool.Warehouse io.github.dvlv.boxbuddyrs \
-    org.mozilla.Thunderbird org.videolan.VLC; do
+    org.mozilla.firefox org.mozilla.Thunderbird org.videolan.VLC; do
     check "${app} in the default flatpaks" grep -qx "${app}" /etc/flatpak/default-flatpaks/system/install
 done
-for app in org.mozilla.firefox com.google.Chrome; do
-    check "${app} not in the default flatpaks" bash -c "! grep -qx '${app}' /etc/flatpak/default-flatpaks/system/install"
-done
-check "Firefox RPM installed" rpm -q firefox
+check "com.google.Chrome not in the default flatpaks" bash -c "! grep -qx com.google.Chrome /etc/flatpak/default-flatpaks/system/install"
+check "no Firefox RPM (Firefox is the flatpak)" bash -c "! rpm -q firefox"
+check "GNOME dash points at the Firefox flatpak" bash -c "gsettings get org.gnome.shell favorite-apps 2>/dev/null | grep -q \"'org.mozilla.firefox.desktop'\""
 
 echo "=== Container signature policy"
 # A policy.json requirement whose key file is missing rejects every pull from
