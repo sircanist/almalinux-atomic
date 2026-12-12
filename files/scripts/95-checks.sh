@@ -76,6 +76,13 @@ c.read(sys.argv[1])
 sys.exit(0 if c[sys.argv[2]].get("enabled", "1").strip().lower() in ("0", "false", "no") else 1)' "$@"
 }
 check "almalinux-nvidia repo is disabled" repo_disabled /etc/yum.repos.d/almalinux-nvidia.repo almalinux-nvidia
+check "no COPR repo is enabled (01-disable-copr.sh)" python3 -c 'import configparser, glob, sys
+enabled = []
+for path in glob.glob("/etc/yum.repos.d/*.repo"):
+    c = configparser.ConfigParser(interpolation=None)
+    c.read(path)
+    enabled += [s for s in c.sections() if s.startswith("copr:") and c[s].get("enabled", "1").strip().lower() not in ("0", "false", "no")]
+sys.exit(1 if enabled else 0)'
 
 echo "=== Services"
 unit_state cosmic-greeter.service enabled
