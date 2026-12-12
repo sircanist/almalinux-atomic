@@ -12,14 +12,10 @@ com.github.tchx84.Flatseal
 io.github.flattool.Warehouse
 io.github.dvlv.boxbuddyrs
 org.mozilla.Thunderbird
-com.google.Chrome
 org.videolan.VLC
 LIST
 
-# Only add the Firefox flatpak when the image has no Firefox RPM, so there
-# aren't two Firefoxes.
-if ! rpm -q firefox; then
-    echo "org.mozilla.firefox" >> "${INSTALL_LIST}"
-fi
+# No browser flatpak: Firefox comes as an RPM with the GNOME base image
+# (checked in 95-checks.sh).
 
 cat "${INSTALL_LIST}"

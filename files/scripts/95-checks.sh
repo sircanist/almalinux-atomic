@@ -117,9 +117,13 @@ check "no Homebrew setup or upgrade units" bash -c "! ls /usr/lib/systemd/system
 
 echo "=== Flatpaks"
 for app in com.github.tchx84.Flatseal io.github.flattool.Warehouse io.github.dvlv.boxbuddyrs \
-    org.mozilla.Thunderbird com.google.Chrome org.videolan.VLC; do
+    org.mozilla.Thunderbird org.videolan.VLC; do
     check "${app} in the default flatpaks" grep -qx "${app}" /etc/flatpak/default-flatpaks/system/install
 done
+for app in org.mozilla.firefox com.google.Chrome; do
+    check "${app} not in the default flatpaks" bash -c "! grep -qx '${app}' /etc/flatpak/default-flatpaks/system/install"
+done
+check "Firefox RPM installed" rpm -q firefox
 
 echo "=== Container signature policy"
 # A policy.json requirement whose key file is missing rejects every pull from

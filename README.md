@@ -16,7 +16,8 @@ top of `quay.io/almalinuxorg/atomic-desktop-gnome:10` from the
 - distrobox, buildah, htop, ncdu, powertop, fastfetch, fzf, GitHub CLI (gh), btrfs-progs, JetBrains Mono, neovim; gcc and git for Homebrew
 - zram swap, systemd-oomd, fingerprint login
 - `podman-auto-update.timer` for all users; sshd is off
-- Default flatpaks: Flatseal, Warehouse, BoxBuddy, Firefox, Thunderbird, Chrome, VLC. They are installed on
+- Firefox and GNOME Software come with the GNOME base image (as RPMs)
+- Default flatpaks: Flatseal, Warehouse, BoxBuddy, Thunderbird, VLC. They are installed on
   boot, and installed again if removed.
 
 ## Using it
