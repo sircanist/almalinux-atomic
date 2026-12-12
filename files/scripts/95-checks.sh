@@ -78,6 +78,7 @@ c.read(sys.argv[1])
 sys.exit(0 if c[sys.argv[2]].get("enabled", "1").strip().lower() in ("0", "false", "no") else 1)' "$@"
 }
 check "almalinux-nvidia repo is disabled" repo_disabled /etc/yum.repos.d/almalinux-nvidia.repo almalinux-nvidia
+check "mise repo is disabled" repo_disabled /etc/yum.repos.d/mise.repo mise
 check "no COPR repo is enabled (01-disable-copr.sh)" python3 -c 'import configparser, glob, sys
 enabled = []
 for path in glob.glob("/etc/yum.repos.d/*.repo"):
@@ -97,6 +98,7 @@ for unit in iscsid.socket iscsiuio.socket iscsi-starter.service iscsi-onboot.ser
 done
 unit_state --global podman-auto-update.timer enabled
 unit_state --global distrobox-upgrade.timer enabled
+unit_state --global mise-upgrade.timer enabled
 unit_state flatpak-system-update.timer enabled
 unit_state nvidia-cdi-refresh.path enabled
 
@@ -116,6 +118,13 @@ done
 # Homebrew is installed by users with the official installer, not shipped
 check "no preinstalled Homebrew tarball" test ! -e /usr/share/homebrew.tar.zst
 check "no Homebrew setup or upgrade units" bash -c "! ls /usr/lib/systemd/system/brew-* 2>/dev/null | grep -q ."
+
+echo "=== mise"
+check "mise installed from its repo" bash -c "rpm -q mise && /usr/bin/mise --version"
+check "skeleton has a mise config" test -s /etc/skel/.config/mise/config.toml
+check "skeleton mise config waits 2 days for releases" grep -qx 'minimum_release_age = "2d"' /etc/skel/.config/mise/config.toml
+check "skeleton activates mise in bash" test -s /etc/skel/.bashrc.d/mise.sh
+check "skeleton .bashrc reads ~/.bashrc.d" grep -q 'bashrc.d' /etc/skel/.bashrc
 
 echo "=== Flatpaks"
 for app in com.github.tchx84.Flatseal io.github.flattool.Warehouse io.github.dvlv.boxbuddyrs \

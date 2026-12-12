@@ -40,6 +40,13 @@ systemctl --global enable podman-auto-update.timer
 # containers' package managers; it doesn't move them to a newer image.
 systemctl --global enable distrobox-upgrade.timer
 
+# mise tools (files/system/usr/lib/systemd/user/mise-upgrade.*), for every user
+# with a ~/.config/mise/config.toml (new users get one from /etc/skel):
+# installed/upgraded weekly. Before that, mise installs a missing tool the
+# first time it's run in a shell (not_found_auto_install, on by default). The
+# skeleton config only takes releases that are at least 2 days old.
+systemctl --global enable mise-upgrade.timer
+
 # Update system flatpaks every 4 hours, starting 5 min after boot, so Firefox
 # (a flatpak, see 40-flatpaks.sh) gets new releases quickly. Updated apps
 # switch to the new version the next time they start.

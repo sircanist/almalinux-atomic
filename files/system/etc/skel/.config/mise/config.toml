@@ -1,0 +1,11 @@
+# mise tools for this user: https://mise.jdx.dev
+# A missing tool is installed the first time you run it in a shell;
+# mise-upgrade.timer installs and upgrades them every week.
+
+[settings]
+# Only use releases that are at least 2 days old
+minimum_release_age = "2d"
+
+[tools]
+claude = "latest"
+"github:docker/sbx-releases" = { version = "latest", asset_pattern = "DockerSandboxes-linux-amd64.tar.gz" }

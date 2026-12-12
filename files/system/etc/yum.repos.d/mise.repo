@@ -1,0 +1,10 @@
+# mise (https://mise.jdx.dev), installed by 12-mise.sh. Disabled so nothing
+# else comes from it by accident; the image's weekly update check enables it
+# to look for new mise releases. Key fingerprint:
+# 2485 3EC9 F655 CE80 B48E 6C3A 8B81 C9D1 7413 A06D (expires 2028-01-02)
+[mise]
+name=mise
+baseurl=https://mise.jdx.dev/rpm
+enabled=0
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-mise
