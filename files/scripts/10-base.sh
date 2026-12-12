@@ -12,6 +12,7 @@ dnf install -y \
     distrobox \
     buildah \
     fzf \
+    gh \
     systemd-{container,oomd}
 
 # Docker Sandboxes (sbx) can only open terminals from a fixed list that doesn't

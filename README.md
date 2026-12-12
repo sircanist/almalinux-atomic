@@ -13,7 +13,7 @@ top of `quay.io/almalinuxorg/atomic-desktop-cosmic:10` from the
 - Multimedia codecs from EL/EPEL
 - NVIDIA driver: AlmaLinux's prebuilt, Secure Boot signed open kernel modules (Turing / GTX 16xx and newer),
   CUDA libraries and the container toolkit. nouveau is disabled.
-- distrobox, buildah, htop, ncdu, powertop, fastfetch, fzf, btrfs-progs, JetBrains Mono; gcc and git for Homebrew
+- distrobox, buildah, htop, ncdu, powertop, fastfetch, fzf, GitHub CLI (gh), btrfs-progs, JetBrains Mono; gcc and git for Homebrew
 - zram swap, systemd-oomd, fingerprint login
 - `podman-auto-update.timer` for all users; sshd is off
 - Default flatpaks: Flatseal, Warehouse, BoxBuddy, Firefox, Thunderbird, Chrome, VLC. They are installed on
