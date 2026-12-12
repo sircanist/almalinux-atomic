@@ -31,7 +31,10 @@ jobs:
   build-iso:
     name: Build ISO
     needs: [set-env]
-    uses: AlmaLinux/atomic-ci/.github/workflows/build-iso.yml@v13
+    # Fork of AlmaLinux/atomic-ci v13 that finds the kernel by its vmlinuz, so a kmod-only
+    # directory in /usr/lib/modules (NVIDIA kmod built for an older kernel) is not taken for it.
+    # Switch back to upstream once it has the fix.
+    uses: sircanist/atomic-ci/.github/workflows/build-iso.yml@7f85640bf7cf70d669b81cc18714037f9382fbab # v13-iso-kernel-fix
     with:
       image-name: "${{ needs.set-env.outputs.IMAGE_NAME }}"
       image: "${{ needs.set-env.outputs.IMAGE_REF }}:${{ needs.set-env.outputs.LATEST_TAG }}"
