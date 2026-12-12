@@ -102,6 +102,10 @@ unit_state --global mise-upgrade.timer enabled
 unit_state flatpak-system-update.timer enabled
 unit_state nvidia-cdi-refresh.path enabled
 
+echo "=== Firewall"
+check "firewall default zone is public" bash -c "firewall-offline-cmd --get-default-zone 2>/dev/null | grep -qx public"
+check "firewall allows mDNS (printer discovery)" bash -c "firewall-offline-cmd --zone=public --query-service=mdns 2>/dev/null | grep -qx yes"
+
 echo "=== zram, login"
 check "zram-generator installed" rpm -q zram-generator
 check "zram config sets a size" grep -q '^zram-size *=' /usr/lib/systemd/zram-generator.conf

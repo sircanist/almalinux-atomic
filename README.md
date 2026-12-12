@@ -16,6 +16,7 @@ top of `quay.io/almalinuxorg/atomic-desktop-gnome:10` from the
 - distrobox, buildah, htop, ncdu, powertop, fastfetch, fzf, GitHub CLI (gh), btrfs-progs, JetBrains Mono, neovim; gcc and git for Homebrew
 - zram swap, systemd-oomd, fingerprint login
 - `podman-auto-update.timer` for all users; sshd is off
+- mDNS allowed in the firewall, so network printers and other devices are discovered
 - Weekly `distrobox upgrade --all` for all users (`distrobox-upgrade.timer`): upgrades the packages inside
   distrobox containers, not their base image
 - mise, from its official RPM repo (it updates with the image). New users get a mise config from

@@ -52,4 +52,11 @@ systemctl --global enable mise-upgrade.timer
 # switch to the new version the next time they start.
 systemctl enable flatpak-system-update.timer
 
+# Allow mDNS (UDP 5353) in the default firewall zone, so network printers,
+# scanners and other devices that announce themselves via Avahi are found.
+# EL's public zone doesn't allow it (Fedora Workstation does): without it the
+# devices' replies are dropped and CUPS and print dialogs find nothing. This
+# also lets this machine answer mDNS queries on the local network.
+firewall-offline-cmd --zone=public --add-service=mdns
+
 # All of these are checked in 95-checks.sh
