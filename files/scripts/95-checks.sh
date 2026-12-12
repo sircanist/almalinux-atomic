@@ -107,7 +107,7 @@ done
 
 echo "=== Packages"
 for pkg in lame-libs libjxl libcamera gstreamer1-plugins-bad-free-libs \
-    distrobox buildah btrfs-progs fzf gh htop fastfetch gcc git-core; do
+    distrobox buildah btrfs-progs fzf gh htop fastfetch gcc git-core neovim; do
     check "${pkg} installed" rpm -q "${pkg}"
 done
 # Homebrew is installed by users with the official installer, not shipped
