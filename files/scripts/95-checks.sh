@@ -144,6 +144,7 @@ check "Caffeine extension is enabled by default" bash -c "gsettings get org.gnom
 check "Lomotion extension installed" test -s /usr/share/gnome-shell/extensions/lomotion@lorens.com/extension.js
 check "Lomotion metadata has its uuid" grep -q '"uuid": "lomotion@lorens.com"' /usr/share/gnome-shell/extensions/lomotion@lorens.com/metadata.json
 check "Lomotion extension is enabled by default" bash -c "gsettings get org.gnome.shell enabled-extensions 2>/dev/null | grep -q \"'lomotion@lorens.com'\""
+check "CapsLock is Super by default (for Lomotion)" bash -c "gsettings get org.gnome.desktop.input-sources xkb-options 2>/dev/null | grep -q \"'caps:super'\""
 check "GNOME dash points at the Firefox flatpak" bash -c "gsettings get org.gnome.shell favorite-apps 2>/dev/null | grep -q \"'org.mozilla.firefox.desktop'\""
 
 echo "=== Container signature policy"

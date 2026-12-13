@@ -5,3 +5,12 @@
 [org.gnome.shell]
 favorite-apps=['org.mozilla.firefox.desktop', 'org.gnome.Calendar.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Software.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Calculator.desktop']
 enabled-extensions=['background-logo@fedorahosted.org', 'caffeine@patapon.info', 'lomotion@lorens.com']
+
+# Lomotion maps CapsLock to Super by adding caps:super to xkb-options when it is
+# enabled, but on the first login that comes too late: GNOME Shell 49 has
+# already built the keymap and does not rebuild it when the option changes
+# (KeyboardManager.reapply() passes the layout object where _doApply() expects
+# its id, and returns without doing anything). With caps:super as the default,
+# the first keymap already has it. Disabling Lomotion still removes it.
+[org.gnome.desktop.input-sources]
+xkb-options=['caps:super']
