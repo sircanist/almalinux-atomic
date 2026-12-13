@@ -32,6 +32,11 @@ top of `quay.io/almalinuxorg/atomic-desktop-gnome:10` from the
 - Firefox is the Flathub flatpak, not the base image's RPM (EL ships the ESR), so it gets new releases on release day
 - Caffeine GNOME extension (EPEL), enabled by default: a top bar toggle that keeps the screen on and stops
   auto suspend
+- Lomotion GNOME extension (from its upstream repo, pinned commit), enabled by default: one-handed workspace
+  control with CapsLock. CapsLock + A / S switches workspace, D / F moves the window there, E switches windows,
+  Z toggles fullscreen, Q closes the window; tap CapsLock for the overview, twice for the app grid. It turns
+  CapsLock into Super (replacing any other `xkb-options` you set) and takes over Super+A and Super+S. Turn it
+  off with `gnome-extensions disable lomotion@lorens.com`
 - Default flatpaks: Flatseal, Warehouse, BoxBuddy, Firefox, Thunderbird, VLC. They are installed on
   boot, and installed again if removed.
 

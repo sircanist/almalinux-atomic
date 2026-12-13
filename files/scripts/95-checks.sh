@@ -141,6 +141,8 @@ done
 check "com.google.Chrome not in the default flatpaks" bash -c "! grep -qx com.google.Chrome /etc/flatpak/default-flatpaks/system/install"
 check "no Firefox RPM (Firefox is the flatpak)" bash -c "! rpm -q firefox"
 check "Caffeine extension is enabled by default" bash -c "gsettings get org.gnome.shell enabled-extensions 2>/dev/null | grep -q \"'caffeine@patapon.info'\""
+check "Lomotion extension installed" test -s /usr/share/gnome-shell/extensions/lomotion@lorens.com/extension.js
+check "Lomotion extension is enabled by default" bash -c "gsettings get org.gnome.shell enabled-extensions 2>/dev/null | grep -q \"'lomotion@lorens.com'\""
 check "GNOME dash points at the Firefox flatpak" bash -c "gsettings get org.gnome.shell favorite-apps 2>/dev/null | grep -q \"'org.mozilla.firefox.desktop'\""
 
 echo "=== Container signature policy"
