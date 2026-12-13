@@ -32,11 +32,14 @@ top of `quay.io/almalinuxorg/atomic-desktop-gnome:10` from the
 - Firefox is the Flathub flatpak, not the base image's RPM (EL ships the ESR), so it gets new releases on release day
 - Caffeine GNOME extension (EPEL), enabled by default: a top bar toggle that keeps the screen on and stops
   auto suspend
-- Lomotion GNOME extension (from its upstream repo, pinned commit), enabled by default: one-handed workspace
-  control with CapsLock. CapsLock + A / S switches workspace, D / F moves the window there, E switches windows,
-  Z toggles fullscreen, Q closes the window; tap CapsLock for the overview, twice for the app grid. It turns
-  CapsLock into Super (replacing any other `xkb-options` you set) and takes over Super+A and Super+S. Turn it
-  off with `gnome-extensions disable lomotion@lorens.com`
+- Lomotion GNOME extension, enabled by default: one-handed workspace control with CapsLock. CapsLock + A / S
+  switches workspace, D / F moves the window there, E switches windows, Z toggles fullscreen, Q closes the window;
+  tap CapsLock for the overview, twice for the app grid. It makes CapsLock a Super key (`caps:super`, added to
+  your other `xkb-options`) and takes over Super+A and Super+S. Turn it off with
+  `gnome-extensions disable lomotion@lorens.com`. Its code is vendored (LGPL-3.0-or-later) in
+  [`files/system/usr/share/gnome-shell/extensions/lomotion@lorens.com/`](files/system/usr/share/gnome-shell/extensions/lomotion@lorens.com/)
+  from [upstream](https://github.com/lorens-osman-dev/lomotion), with fixes listed at the top of `extension.js`;
+  upstream changes don't come in on their own
 - Default flatpaks: Flatseal, Warehouse, BoxBuddy, Firefox, Thunderbird, VLC. They are installed on
   boot, and installed again if removed.
 

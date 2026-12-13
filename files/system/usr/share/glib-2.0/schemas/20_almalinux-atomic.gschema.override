@@ -1,7 +1,7 @@
 # Firefox is the Flathub flatpak, not the RPM (40-flatpaks.sh): point the dash
 # at its launcher. Otherwise the base image's default list.
-# Extensions: the base image's background logo, plus Caffeine and Lomotion
-# (10-base.sh). Users can turn any of them off with `gnome-extensions disable <uuid>`.
+# Extensions: the base image's background logo, plus Caffeine (10-base.sh) and
+# Lomotion (vendored in files/system/usr/share/gnome-shell/extensions/). Users can turn any of them off with `gnome-extensions disable <uuid>`.
 [org.gnome.shell]
 favorite-apps=['org.mozilla.firefox.desktop', 'org.gnome.Calendar.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Software.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Calculator.desktop']
 enabled-extensions=['background-logo@fedorahosted.org', 'caffeine@patapon.info', 'lomotion@lorens.com']

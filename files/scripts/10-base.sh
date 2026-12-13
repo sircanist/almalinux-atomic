@@ -52,27 +52,6 @@ dnf install -y \
 # files/system/usr/share/glib-2.0/schemas/20_almalinux-atomic.gschema.override.
 dnf install -y gnome-shell-extension-caffeine
 
-# Lomotion: one-handed workspace switching with CapsLock (CapsLock + A/S switch
-# workspaces, D/F move the window, E switches windows, Z fullscreen, Q close).
-# Not packaged anywhere, so the zip is taken from the upstream repo at a pinned
-# commit and checked against its sha256. To update: pick a newer commit of
-# https://github.com/lorens-osman-dev/lomotion and put its lomotion.zip hash here.
-# Enabled for every user by default in
-# files/system/usr/share/glib-2.0/schemas/20_almalinux-atomic.gschema.override.
-LOMOTION_COMMIT=080ddda18449e4ed8ade96d81954a0ac806534cf
-LOMOTION_SHA256=303ec33582e1c23d0d1cd59721a0c6324387d5f7d87be410f21ae82ccd3a7894
-LOMOTION_UUID=lomotion@lorens.com
-LOMOTION_DIR="/usr/share/gnome-shell/extensions/${LOMOTION_UUID}"
-dnf install -y unzip
-curl -fsSL --retry 3 -o /tmp/lomotion.zip \
-    "https://raw.githubusercontent.com/lorens-osman-dev/lomotion/${LOMOTION_COMMIT}/lomotion.zip"
-echo "${LOMOTION_SHA256}  /tmp/lomotion.zip" | sha256sum -c -
-mkdir -p "${LOMOTION_DIR}"
-unzip -o /tmp/lomotion.zip -d "${LOMOTION_DIR}"
-rm -f /tmp/lomotion.zip
-grep -q "\"uuid\": \"${LOMOTION_UUID}\"" "${LOMOTION_DIR}/metadata.json"
-chmod -R u=rwX,go=rX "${LOMOTION_DIR}"
-
 # Enable polkit rules for fingerprint sensors via fprintd
 dnf install -y fprintd-pam
 authselect enable-feature with-fingerprint
