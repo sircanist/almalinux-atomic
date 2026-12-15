@@ -92,6 +92,15 @@ It lives in `/home/linuxbrew` (on `/var/home`, kept across image updates) and on
 - **GitHub Actions versions:** Dependabot opens PRs, merge them by hand.
 - **ISO:** only built by hand: Actions → Build ISO → Run workflow. It packs the current `latest`.
 
+### CVE scan
+
+The `CVE scan` job in the [build workflow](.github/workflows/build.yml) scans the image with
+[Grype](https://github.com/anchore/grype) after every build, and every Saturday also when the weekly build was
+skipped (it then scans the current `latest`). It only reports CVEs that already have a fix in the repos, and
+never fails the build. Results: Security → Code scanning, the run's summary, and the `grype-sarif` artifact.
+A fixable CVE in a package from the base image usually goes away with the next base image bump; one in a
+package this image adds goes away with the next weekly rebuild.
+
 ### Secrets and tokens
 
 | Name | Kind | Used for | Expires |

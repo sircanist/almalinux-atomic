@@ -10,7 +10,7 @@ on:
       - '**/README.md'
   schedule:
     # Weekly on Saturday at 10:00 UTC. Only builds when a package added by
-    # this image has an update (see check-update).
+    # this image has an update (see check-update); the CVE scan runs every week.
     - cron: '0 10 * * 6'
   workflow_dispatch:
 
@@ -168,6 +168,100 @@ jobs:
             -v ./files/scripts/95-checks.sh:/tmp/95-checks.sh:ro \
             ${{ env.IMAGE_REF }} \
             /bin/bash /tmp/95-checks.sh
+
+  scan-image:
+    name: CVE scan
+    # Report only: never blocks promote/release or the Dependabot auto-merge.
+    # Runs on every weekly schedule, also when check-update skipped the build:
+    # new CVEs get published even when the image hasn't changed, so the
+    # current `latest` is scanned then.
+    runs-on: ubuntu-26.04
+    needs: [set-env, build-image]
+    if: ${{ !cancelled() && needs.set-env.result == 'success' && (needs.build-image.result == 'success' || (github.event_name == 'schedule' && needs.build-image.result == 'skipped')) }}
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    steps:
+      - name: Pick image to scan
+        id: ref
+        env:
+          BUILT_REF: ${{ needs.build-image.outputs.image-ref }}
+          BUILT_DIGEST: ${{ needs.build-image.outputs.digest }}
+          LATEST_REF: ${{ needs.set-env.outputs.IMAGE_REF }}:latest
+        run: |
+          if [[ -n "${BUILT_DIGEST}" ]]; then
+            REF="${BUILT_REF}@${BUILT_DIGEST}"
+          else
+            REF="${LATEST_REF}"
+          fi
+          echo "Scanning ${REF}"
+          echo "ref=${REF}" >> "$GITHUB_OUTPUT"
+
+      # Grype, not Trivy: trivy-action's tags were hijacked in March 2026
+      # (GHSA-69fq-xp46-6x23). Pinned by commit like every other action here.
+      - name: Scan image with Grype
+        id: scan
+        uses: anchore/scan-action@82049099348cd4edcc94d22cafd8f1e9f8493321 # v7.4.3
+        env:
+          # Pull straight from the registry (no Docker daemon needed)
+          GRYPE_REGISTRY_AUTH_AUTHORITY: ${{ needs.set-env.outputs.REGISTRY }}
+          GRYPE_REGISTRY_AUTH_USERNAME: ${{ needs.set-env.outputs.REGISTRY_USER }}
+          GRYPE_REGISTRY_AUTH_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          image: registry:${{ steps.ref.outputs.ref }}
+          fail-build: false
+          # High/critical show as errors, the rest as warnings
+          severity-cutoff: high
+          # Only CVEs AlmaLinux/EPEL/etc. already ship a fix for: those are the
+          # ones a rebuild or base image bump can actually do something about
+          only-fixed: true
+          by-cve: true
+          output-format: sarif
+          output-file: grype.sarif
+          cache-db: true
+
+      - name: Write summary
+        if: ${{ !cancelled() && steps.scan.outcome == 'success' }}
+        env:
+          REF: ${{ steps.ref.outputs.ref }}
+        run: |
+          ERRORS=$(jq '[.runs[].results[] | select(.level == "error")] | length' grype.sarif)
+          WARNINGS=$(jq '[.runs[].results[] | select(.level != "error")] | length' grype.sarif)
+          {
+            echo "## CVE scan (Grype, fixable only)"
+            echo
+            echo "Image: \`${REF}\`"
+            echo
+            echo "- High/critical: **${ERRORS}**"
+            echo "- Lower severity: ${WARNINGS}"
+            if [[ "${ERRORS}" -gt 0 ]]; then
+              echo
+              echo "| Finding | Details |"
+              echo "|---|---|"
+              jq -r '.runs[].results[] | select(.level == "error")
+                     | "| \(.ruleId) | \(.message.text | gsub("\\|"; "/") | gsub("\n"; " ")) |"' grype.sarif \
+                | sort -u | head -100
+            fi
+            echo
+            echo "Full list: Security → Code scanning (main), or the \`grype-sarif\` artifact."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload SARIF to code scanning
+        # Fork PRs get a read-only token and can't upload
+        if: ${{ !cancelled() && steps.scan.outcome == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        uses: github/codeql-action/upload-sarif@faf3e3d1797bc5b1e86869552ce4a683cbc8d678 # v4.39.7
+        with:
+          sarif_file: grype.sarif
+          category: container-image
+
+      - name: Keep the report
+        if: ${{ !cancelled() && steps.scan.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: grype-sarif
+          path: grype.sarif
+          retention-days: 30
 
   promote-image:
     name: Promote image
