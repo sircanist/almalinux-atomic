@@ -47,6 +47,12 @@ updates:
       gha-ublue-os-remove-unwanted-software:
         patterns:
           - "ublue-os/remove-unwanted-software"
+      gha-anchore-scan-action:
+        patterns:
+          - "anchore/scan-action"
+      gha-github-codeql-action:
+        patterns:
+          - "github/codeql-action*"
 
   # Maintain dependencies for Docker
   - package-ecosystem: "docker"
