@@ -98,7 +98,11 @@ It lives in `/home/linuxbrew` (on `/var/home`, kept across image updates) and on
   upstream release: rebase the `sircanist` branch onto it, set `INTERNAL_ACTIONS_REF` in its
   `build-image.yml` and `build-iso.yml` to the new tag, tag it, push, and update the pins in `build.yml`,
   `build-iso.yml` and `ATOMIC_CI_REF` in the Makefile.
-- **ISO:** only built by hand: Actions → Build ISO → Run workflow. It packs the current `latest`.
+- **ISO:** built on the 1st of every month, or by hand (Actions → Build ISO → Run workflow). It packs the
+  current `latest`.
+- **Old images:** [cleanup-images.yml](.github/workflows/cleanup-images.yml) deletes a PR's images
+  (`pr-<N>`, `<N>_merge*`) when it's closed, and every Sunday any PR images and untagged images older than a
+  week. Tagged releases (`latest`, versions, `sha-*`) and their signatures stay. Run it by hand for a dry run.
 
 ### CVE scan
 

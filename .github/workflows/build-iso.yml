@@ -3,6 +3,10 @@
 name: Build ISO
 on:
   workflow_dispatch:
+  # Monthly (the 1st, 12:00 UTC), so a new install doesn't start from an old
+  # image and download most of it again right away. It packs the current latest.
+  schedule:
+    - cron: '0 12 1 * *'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
