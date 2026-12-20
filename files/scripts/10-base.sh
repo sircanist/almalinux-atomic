@@ -13,8 +13,11 @@ dnf install -y \
     buildah \
     fzf \
     gh \
-    neovim \
     systemd-{container,oomd}
+
+# neovim without its weak dependencies: it recommends tree-sitter-cli, which
+# pulls in nodejs, nodejs-docs and npm (~250 MB). Node comes from mise instead.
+dnf install -y --setopt=install_weak_deps=False neovim
 
 # Docker Sandboxes (sbx) can only open terminals from a fixed list (GNOME's
 # Ptyxis is on it, and the base image normally ships it already), and it needs

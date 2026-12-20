@@ -3,6 +3,10 @@
 name: Build ISO
 on:
   workflow_dispatch:
+  # Monthly (the 1st, 12:00 UTC), so a new install doesn't start from an old
+  # image and download most of it again right away. It packs the current latest.
+  schedule:
+    - cron: '0 12 1 * *'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
@@ -31,10 +35,10 @@ jobs:
   build-iso:
     name: Build ISO
     needs: [set-env]
-    # Fork of AlmaLinux/atomic-ci v13 that finds the kernel by its vmlinuz, so a kmod-only
-    # directory in /usr/lib/modules (NVIDIA kmod built for an older kernel) is not taken for it.
-    # Switch back to upstream once it has the fix.
-    uses: sircanist/atomic-ci/.github/workflows/build-iso.yml@7f85640bf7cf70d669b81cc18714037f9382fbab # v13-iso-kernel-fix
+    # sircanist/atomic-ci, like every atomic-ci workflow here (see README: atomic-ci fork). It
+    # finds the kernel by its vmlinuz, so a kmod-only directory in /usr/lib/modules (NVIDIA kmod
+    # built for an older kernel) is not taken for it.
+    uses: sircanist/atomic-ci/.github/workflows/build-iso.yml@392d7c62ba7ae1658524b958feea848bc8a48174 # v14-sircanist.5
     with:
       image-name: "${{ needs.set-env.outputs.IMAGE_NAME }}"
       image: "${{ needs.set-env.outputs.IMAGE_REF }}:${{ needs.set-env.outputs.LATEST_TAG }}"

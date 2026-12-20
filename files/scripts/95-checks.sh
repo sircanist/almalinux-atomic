@@ -52,6 +52,7 @@ else
 fi
 check "GNOME desktop installed" rpm -q gnome-shell mutter gdm
 check "kernel is version-locked" grep -q '^kernel-core-' /etc/dnf/plugins/versionlock.list
+check "versionlock list has no build timestamps (00-versionlock.sh)" bash -c "! grep -q '^# Added lock on' /etc/dnf/plugins/versionlock.list"
 check "ptyxis installed" rpm -q ptyxis
 
 echo "=== NVIDIA"
@@ -122,6 +123,8 @@ for pkg in nss-mdns ntfs-3g ntfsprogs NetworkManager-config-connectivity-redhat 
     gnome-shell-extension-caffeine; do
     check "${pkg} installed" rpm -q "${pkg}"
 done
+# neovim is installed without weak deps (10-base.sh): its tree-sitter-cli would pull in ~250 MB of Node.js
+check "no nodejs (neovim weak deps)" bash -c "! rpm -q nodejs tree-sitter-cli | grep -v 'not installed'"
 # Homebrew is installed by users with the official installer, not shipped
 check "no preinstalled Homebrew tarball" test ! -e /usr/share/homebrew.tar.zst
 check "no Homebrew setup or upgrade units" bash -c "! ls /usr/lib/systemd/system/brew-* 2>/dev/null | grep -q ."

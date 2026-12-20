@@ -1,0 +1,57 @@
+---
+# Delete images nobody needs anymore from ghcr.io. Every PR build pushes
+# pr-<N>, <N>_merge and <N>_merge-<arch>, and every build leaves untagged
+# images behind. Kept: latest, main, the version tags (10, 10.3,
+# 10.3.<date>.<n>), sha-<commit> and the signatures of everything kept.
+name: Clean up images
+on:
+  # A PR's images, when it's merged or closed
+  pull_request:
+    types: [closed]
+  # Weekly sweep: PR images left behind (e.g. Dependabot PRs, whose token may
+  # not be allowed to delete) and untagged images
+  schedule:
+    - cron: '0 4 * * 0'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Only list what would be deleted"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Clean up images
+    if: github.repository != 'AlmaLinux/atomic-respin-template'
+    runs-on: ubuntu-26.04
+    permissions:
+      # Deleting needs the repository to have the Admin role on the package
+      # (Package settings → Manage Actions access). A package first pushed by
+      # this repository's workflows has it.
+      packages: write
+    steps:
+      - name: Delete this PR's images
+        if: github.event_name == 'pull_request'
+        uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          package: ${{ github.event.repository.name }}
+          delete-tags: "pr-${{ github.event.pull_request.number }},${{ github.event.pull_request.number }}_merge,${{ github.event.pull_request.number }}_merge-*"
+          delete-orphaned-images: true
+
+      - name: Delete old PR images and untagged images
+        if: github.event_name != 'pull_request'
+        uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          package: ${{ github.event.repository.name }}
+          # Older than a week: a PR that's still open gets a new image with its next push
+          delete-tags: "pr-*,*_merge,*_merge-*"
+          delete-untagged: true
+          delete-orphaned-images: true
+          older-than: "7 days"
+          dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}

@@ -85,18 +85,35 @@ It lives in `/home/linuxbrew` (on `/var/home`, kept across image updates) and on
 
 - **New base image or other image dependency:** Dependabot checks the `FROM` lines in the [Dockerfile](Dockerfile)
   daily ([config](.github/dependabot.yml)) and opens a PR after a one-day cooldown (GitHub's default is 3 days). The
-  [auto-merge workflow](.github/workflows/auto-merge-dependabot.yml) merges it when the required checks pass
-  (`Build image / Create Manifest`, `Test image`); the merge publishes a new `latest`.
+  [auto-merge workflow](.github/workflows/auto-merge-dependabot.yml) merges it when the required check passes
+  (`CI result`, set in the `main` branch ruleset); the merge publishes a new `latest`.
+- **Changes that don't touch the image** (README, `bug-reports/`, `tools/`, the Makefile, the ISO, cleanup and
+  Dependabot workflows) don't build it: the `Changes` job of the build workflow decides, and `CI result` passes
+  without a build. Add new files of that kind to its `IGNORE` list.
 - **Packages this image adds** (NVIDIA driver, EPEL tools, ...): the weekly build (Saturday 10:00 UTC) rebuilds
   when one of them has an update.
 - **GitHub Actions versions:** Dependabot opens PRs, merge them by hand.
-- **ISO:** only built by hand: Actions → Build ISO → Run workflow. It packs the current `latest`.
+- **atomic-ci:** the reusable build, release and ISO workflows come from our fork,
+  [sircanist/atomic-ci](https://github.com/sircanist/atomic-ci), not from AlmaLinux/atomic-ci. The fork's
+  `sircanist` branch is an upstream release plus our changes (ISO kernel detection; rechunking that keeps the
+  previous image's layer plan, so an update only downloads the layers whose packages changed; zstd instead of
+  gzip layers; its internal actions load from the fork too), tagged `v<upstream>-sircanist.<n>`. Dependabot only sees the fork's tags, so after an
+  upstream release: rebase the `sircanist` branch onto it, set `INTERNAL_ACTIONS_REF` in its
+  `build-image.yml` and `build-iso.yml` to the new tag, tag it, push, and update the pins in `build.yml`,
+  `build-iso.yml` and `ATOMIC_CI_REF` in the Makefile.
+- **ISO:** built on the 1st of every month, or by hand (Actions → Build ISO → Run workflow). It packs the
+  current `latest`.
+- **Old images:** [cleanup-images.yml](.github/workflows/cleanup-images.yml) deletes a PR's images
+  (`pr-<N>`, `<N>_merge*`) when it's closed, and every Sunday any PR images and untagged images older than a
+  week. Tagged releases (`latest`, versions, `sha-*`) and their signatures stay. Run it by hand for a dry run.
 
 ### CVE scan
 
 The `CVE scan` job in the [build workflow](.github/workflows/build.yml) scans the image with
-[Grype](https://github.com/anchore/grype) after every build, and every Saturday also when the weekly build was
-skipped (it then scans the current `latest`). It only reports CVEs that already have a fix in the repos, and
+[Grype](https://github.com/anchore/grype) after every build of `main` (not for PRs), and every Saturday also when
+the weekly build was skipped (it then scans the current `latest` from the registry). After a build it scans the
+build's SBOM (its RPMs) instead of pulling the image again, which takes seconds instead of minutes. The SBOMs
+are generated in parallel with testing and promoting the image, so they don't delay `latest`. It only reports CVEs that already have a fix in the repos, and
 never fails the build. Results: Security → Code scanning, the run's summary, and the `grype-sarif` artifact.
 A fixable CVE in a package from the base image usually goes away with the next base image bump; one in a
 package this image adds goes away with the next weekly rebuild.
