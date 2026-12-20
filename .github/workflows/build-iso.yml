@@ -38,7 +38,7 @@ jobs:
     # sircanist/atomic-ci, like every atomic-ci workflow here (see README: atomic-ci fork). It
     # finds the kernel by its vmlinuz, so a kmod-only directory in /usr/lib/modules (NVIDIA kmod
     # built for an older kernel) is not taken for it.
-    uses: sircanist/atomic-ci/.github/workflows/build-iso.yml@199416d96c8d5ce551aa74ff63d168b425340c64 # v14-sircanist.3
+    uses: sircanist/atomic-ci/.github/workflows/build-iso.yml@fd7a53ae28351c12c2ddce3834eda30492913ee8 # v14-sircanist.4
     with:
       image-name: "${{ needs.set-env.outputs.IMAGE_NAME }}"
       image: "${{ needs.set-env.outputs.IMAGE_REF }}:${{ needs.set-env.outputs.LATEST_TAG }}"
