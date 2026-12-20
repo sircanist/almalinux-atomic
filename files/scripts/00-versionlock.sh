@@ -47,5 +47,11 @@ echo "Locking ${#KERNEL_PKGS[@]} kernel and ${#COPR_PKGS[@]} COPR packages" \
 
 dnf versionlock add "${KERNEL_PKGS[@]}" "${COPR_PKGS[@]}"
 
+# dnf writes "# Added lock on <date and time>" above each lock. That comment
+# changes the file in every build, and with it the image layer of all files
+# that no package owns, which also holds the initramfs (~115 MB to download
+# in every update). The locks themselves don't need it.
+sed -i '/^# Added lock on /d' /etc/dnf/plugins/versionlock.list
+
 rpm -q --qf '%{NAME}-%{EVR}.%{ARCH}\n' "${KERNEL_PKGS[@]}" "${COPR_PKGS[@]}" | sort -u > /tmp/locked-packages.before
 cat /tmp/locked-packages.before

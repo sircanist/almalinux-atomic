@@ -52,6 +52,7 @@ else
 fi
 check "GNOME desktop installed" rpm -q gnome-shell mutter gdm
 check "kernel is version-locked" grep -q '^kernel-core-' /etc/dnf/plugins/versionlock.list
+check "versionlock list has no build timestamps (00-versionlock.sh)" bash -c "! grep -q '^# Added lock on' /etc/dnf/plugins/versionlock.list"
 check "ptyxis installed" rpm -q ptyxis
 
 echo "=== NVIDIA"
