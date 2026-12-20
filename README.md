@@ -90,6 +90,14 @@ It lives in `/home/linuxbrew` (on `/var/home`, kept across image updates) and on
 - **Packages this image adds** (NVIDIA driver, EPEL tools, ...): the weekly build (Saturday 10:00 UTC) rebuilds
   when one of them has an update.
 - **GitHub Actions versions:** Dependabot opens PRs, merge them by hand.
+- **atomic-ci:** the reusable build, release and ISO workflows come from our fork,
+  [sircanist/atomic-ci](https://github.com/sircanist/atomic-ci), not from AlmaLinux/atomic-ci. The fork's
+  `sircanist` branch is an upstream release plus our changes (ISO kernel detection; rechunking that keeps the
+  previous image's layer plan, so an update only downloads the layers whose packages changed; its internal
+  actions load from the fork too), tagged `v<upstream>-sircanist.<n>`. Dependabot only sees the fork's tags, so after an
+  upstream release: rebase the `sircanist` branch onto it, set `INTERNAL_ACTIONS_REF` in its
+  `build-image.yml` and `build-iso.yml` to the new tag, tag it, push, and update the pins in `build.yml`,
+  `build-iso.yml` and `ATOMIC_CI_REF` in the Makefile.
 - **ISO:** only built by hand: Actions → Build ISO → Run workflow. It packs the current `latest`.
 
 ### CVE scan

@@ -99,11 +99,11 @@ jobs:
 
   build-image:
     name: Build image
-    uses: AlmaLinux/atomic-ci/.github/workflows/build-image.yml@v14
+    uses: sircanist/atomic-ci/.github/workflows/build-image.yml@e1814357d0a6b21c5439baa036b199cde374272b # v14-sircanist.2
     needs: [set-env, check-update]
     if: ${{ !failure() && !cancelled() && (github.event_name != 'schedule' || needs.check-update.outputs.res != 0) }}
     with:
-      image-description: "My AlmaLinux Atomic Respin"
+      image-description: "AlmaLinux 10 Atomic with GNOME, NVIDIA drivers, multimedia codecs and desktop defaults"
       changelog-snippet: |
         Major Components:
             - Kernel: <relver:kernel>
@@ -117,6 +117,9 @@ jobs:
       upstream-public-key: atomic-desktop.pub
       platforms: ${{ needs.set-env.outputs.PLATFORMS }}
       skip-maximize-build-space: false
+      # More, smaller layers than rpm-ostree's default 64: an update downloads only the layers
+      # whose packages changed. The fork keeps the previous image's layer plan (--previous-build).
+      rechunk-max-layers: "128"
       # create-release always uploads SBOMs and fails when there are none
       generate-sbom: true
       image-path: ${{ needs.set-env.outputs.IMAGE_PATH }}
@@ -267,7 +270,7 @@ jobs:
     name: Promote image
     needs: [set-env, check-update, build-image, test-image]
     if: ${{ !failure() && !cancelled() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name != 'schedule' || needs.check-update.outputs.res != 0) }}
-    uses: AlmaLinux/atomic-ci/.github/workflows/retag-image.yml@v14
+    uses: sircanist/atomic-ci/.github/workflows/retag-image.yml@e1814357d0a6b21c5439baa036b199cde374272b # v14-sircanist.2
     with:
       image: ${{ needs.build-image.outputs.image-ref }}
       digest: ${{ needs.build-image.outputs.digest }}
@@ -287,7 +290,7 @@ jobs:
     name: Create Release
     needs: [set-env, check-update, build-image, test-image, promote-image]
     if: ${{ !failure() && !cancelled() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name != 'schedule' || needs.check-update.outputs.res != 0) }}
-    uses: AlmaLinux/atomic-ci/.github/workflows/create-release.yml@v14
+    uses: sircanist/atomic-ci/.github/workflows/create-release.yml@e1814357d0a6b21c5439baa036b199cde374272b # v14-sircanist.2
     with:
       image-name: "${{ needs.set-env.outputs.IMAGE_NAME }}"
       version: ${{ needs.build-image.outputs.version }}

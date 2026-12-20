@@ -17,9 +17,9 @@ updates:
       default-days: 1
     open-pull-requests-limit: 5
     groups:
-      gha-almalinux-atomic-ci:
+      gha-atomic-ci:
         patterns:
-          - "AlmaLinux/atomic-ci*"
+          - "sircanist/atomic-ci*"
       gha-actions-checkout:
         patterns:
           - "actions/checkout"
