@@ -85,8 +85,11 @@ It lives in `/home/linuxbrew` (on `/var/home`, kept across image updates) and on
 
 - **New base image or other image dependency:** Dependabot checks the `FROM` lines in the [Dockerfile](Dockerfile)
   daily ([config](.github/dependabot.yml)) and opens a PR after a one-day cooldown (GitHub's default is 3 days). The
-  [auto-merge workflow](.github/workflows/auto-merge-dependabot.yml) merges it when the required checks pass
-  (`Build image / Create Manifest`, `Test image`); the merge publishes a new `latest`.
+  [auto-merge workflow](.github/workflows/auto-merge-dependabot.yml) merges it when the required check passes
+  (`CI result`, set in the `main` branch ruleset); the merge publishes a new `latest`.
+- **Changes that don't touch the image** (README, `bug-reports/`, `tools/`, the Makefile, the ISO, cleanup and
+  Dependabot workflows) don't build it: the `Changes` job of the build workflow decides, and `CI result` passes
+  without a build. Add new files of that kind to its `IGNORE` list.
 - **Packages this image adds** (NVIDIA driver, EPEL tools, ...): the weekly build (Saturday 10:00 UTC) rebuilds
   when one of them has an update.
 - **GitHub Actions versions:** Dependabot opens PRs, merge them by hand.
@@ -107,8 +110,10 @@ It lives in `/home/linuxbrew` (on `/var/home`, kept across image updates) and on
 ### CVE scan
 
 The `CVE scan` job in the [build workflow](.github/workflows/build.yml) scans the image with
-[Grype](https://github.com/anchore/grype) after every build, and every Saturday also when the weekly build was
-skipped (it then scans the current `latest`). It only reports CVEs that already have a fix in the repos, and
+[Grype](https://github.com/anchore/grype) after every build of `main` (not for PRs), and every Saturday also when
+the weekly build was skipped (it then scans the current `latest` from the registry). After a build it scans the
+build's SBOM (its RPMs) instead of pulling the image again, which takes seconds instead of minutes. The SBOMs
+are generated in parallel with testing and promoting the image, so they don't delay `latest`. It only reports CVEs that already have a fix in the repos, and
 never fails the build. Results: Security → Code scanning, the run's summary, and the `grype-sarif` artifact.
 A fixable CVE in a package from the base image usually goes away with the next base image bump; one in a
 package this image adds goes away with the next weekly rebuild.
