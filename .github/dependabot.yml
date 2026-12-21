@@ -61,10 +61,16 @@ updates:
       interval: "daily"
       time: "07:00"
     # Wait a day after a release before opening a PR: up to date quickly, but a
-    # broken or pulled release usually gets noticed (and fixed) within that time
+    # broken or pulled release usually gets noticed (and fixed) within that time.
+    # This needs the versioned tag (10.MINOR.YYYYMMDD.N) in the Dockerfile: upstream
+    # re-publishes the moving `10` tag almost daily, so its only digest was always
+    # less than a day old and got skipped. Each versioned tag has its own publish
+    # date, so the cooldown picks the newest release that is at least a day old
     cooldown:
       default-days: 1
     open-pull-requests-limit: 5
+    # Minor (10.3 -> 10.4) and patch (10.3.x -> 10.3.y) updates go through; a new
+    # major version (11) needs a manual switch
     ignore:
       - dependency-name: "*"
-        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+        update-types: ["version-update:semver-major"]

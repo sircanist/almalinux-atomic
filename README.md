@@ -1,7 +1,7 @@
 # almalinux-atomic
 
 AlmaLinux 10 Atomic with the GNOME desktop, as a [bootc](https://github.com/containers/bootc) image built on
-top of `quay.io/almalinuxorg/atomic-desktop-gnome:10` from the
+top of `quay.io/almalinuxorg/atomic-desktop-gnome` from the
 [AlmaLinux Atomic SIG](https://wiki.almalinux.org/sigs/Atomic.html).
 
 - **Image:** `ghcr.io/sircanist/almalinux-atomic:latest` (signed with [`cosign.pub`](cosign.pub))
