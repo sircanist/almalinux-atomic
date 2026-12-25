@@ -9,7 +9,7 @@ set -xeuo pipefail
 # No VPN address is in the image. At login, users without a
 # ~/.config/gpvpn.json are offered setup once (etc/xdg/autostart/
 # gpvpn-first-login.desktop); 'gpvpn setup' does the same by hand.
-GPVPN_COMMIT=666c6c03c0d969e35599e0c780649b7850fa15f5
+GPVPN_COMMIT=90d68c1a2a2c3ee42175991ff9ed390ffd17425b
 
 SRC="$(mktemp -d)"
 trap 'rm -rf "${SRC}"' EXIT
