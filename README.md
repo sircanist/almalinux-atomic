@@ -13,7 +13,7 @@ top of `quay.io/almalinuxorg/atomic-desktop-gnome` from the
 - Multimedia codecs from EL/EPEL
 - NVIDIA driver: AlmaLinux's prebuilt, Secure Boot signed open kernel modules (Turing / GTX 16xx and newer),
   CUDA libraries and the container toolkit. nouveau is disabled.
-- distrobox, buildah, htop, ncdu, powertop, fastfetch, fzf, GitHub CLI (gh), btrfs-progs, JetBrains Mono, neovim; gcc and git for Homebrew
+- distrobox, buildah, htop, ncdu, powertop, fastfetch, fzf, GitHub CLI (gh), btrfs-progs, JetBrains Mono, neovim, openconnect; gcc and git for Homebrew
 - zram swap, systemd-oomd, fingerprint login
 - `podman-auto-update.timer` for all users; sshd is off
 - mDNS allowed in the firewall, so network printers and other devices are discovered, and `.local` names
@@ -27,6 +27,10 @@ top of `quay.io/almalinuxorg/atomic-desktop-gnome` from the
   `/etc/skel` (claude and Docker Sandboxes `sbx`, latest releases that are at least 2 days old) and shell
   activation in `~/.bashrc.d/mise.sh`. A missing tool is installed the first time it's run in a shell, and
   `mise-upgrade.timer` installs/upgrades the tools weekly for every user with a `~/.config/mise/config.toml`
+- [gpvpn](https://github.com/sircanist/gpvpn): GlobalProtect VPN with SAML login in the browser, on top of
+  openconnect. Run `gpvpn setup` once per user, then `gpvpn connect NAME` or a `myvpn://NAME` bookmark.
+  Several VPNs can be saved. The version is pinned in
+  `files/scripts/13-gpvpn.sh`; bump it by hand
 - System flatpaks are updated every 4 hours (`flatpak-system-update.timer`); an updated app switches to the new
   version when it next starts
 - Firefox is the Flathub flatpak, not the base image's RPM (EL ships the ESR), so it gets new releases on release day
