@@ -120,7 +120,7 @@ echo "=== Packages"
 for pkg in nss-mdns ntfs-3g ntfsprogs NetworkManager-config-connectivity-redhat \
     lame-libs libjxl libcamera gstreamer1-plugins-bad-free-libs \
     distrobox buildah btrfs-progs fzf gh htop fastfetch gcc git-core neovim \
-    gnome-shell-extension-caffeine; do
+    gnome-shell-extension-caffeine openconnect; do
     check "${pkg} installed" rpm -q "${pkg}"
 done
 # neovim is installed without weak deps (10-base.sh): its tree-sitter-cli would pull in ~250 MB of Node.js
@@ -135,6 +135,16 @@ check "skeleton has a mise config" test -s /etc/skel/.config/mise/config.toml
 check "skeleton mise config waits 2 days for releases" grep -qx 'minimum_release_age = "2d"' /etc/skel/.config/mise/config.toml
 check "skeleton activates mise in bash" test -s /etc/skel/.bashrc.d/mise.sh
 check "skeleton .bashrc reads ~/.bashrc.d" grep -q 'bashrc.d' /etc/skel/.bashrc
+
+echo "=== gpvpn"
+check "gpvpn runs" bash -c "/usr/bin/gpvpn 2>&1 | grep -q 'gpvpn setup'"
+check "gpvpn root helper installed" test -x /usr/libexec/gpvpn-root
+check "gpvpn finds openconnect" test -x /usr/sbin/openconnect
+check "gpvpn offers setup at first login" test -s /etc/xdg/autostart/gpvpn-first-login.desktop
+for scheme in myvpn globalprotectcallback; do
+    check "${scheme}: links open gpvpn" grep -q "^x-scheme-handler/${scheme}=" /usr/share/applications/mimeinfo.cache
+done
+check "no VPN settings in the image" bash -c "! ls /etc/gpvpn.conf /etc/skel/.config/gpvpn.json 2>/dev/null | grep -q ."
 
 echo "=== Flatpaks"
 for app in com.github.tchx84.Flatseal io.github.flattool.Warehouse io.github.dvlv.boxbuddyrs \

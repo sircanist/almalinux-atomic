@@ -13,6 +13,7 @@ dnf install -y \
     buildah \
     fzf \
     gh \
+    openconnect \
     systemd-{container,oomd}
 
 # neovim without its weak dependencies: it recommends tree-sitter-cli, which
