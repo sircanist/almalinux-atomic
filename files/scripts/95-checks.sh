@@ -120,7 +120,7 @@ echo "=== Packages"
 for pkg in nss-mdns ntfs-3g ntfsprogs NetworkManager-config-connectivity-redhat \
     lame-libs libjxl libcamera gstreamer1-plugins-bad-free-libs \
     distrobox buildah btrfs-progs fzf gh htop fastfetch gcc git-core neovim \
-    gnome-shell-extension-caffeine openconnect; do
+    gnome-shell-extension-caffeine openconnect NetworkManager-openconnect NetworkManager-openconnect-gnome; do
     check "${pkg} installed" rpm -q "${pkg}"
 done
 # neovim is installed without weak deps (10-base.sh): its tree-sitter-cli would pull in ~250 MB of Node.js

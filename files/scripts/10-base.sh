@@ -14,6 +14,7 @@ dnf install -y \
     fzf \
     gh \
     openconnect \
+    NetworkManager-openconnect-gnome \
     systemd-{container,oomd}
 
 # neovim without its weak dependencies: it recommends tree-sitter-cli, which
