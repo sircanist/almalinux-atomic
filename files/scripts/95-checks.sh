@@ -140,7 +140,6 @@ echo "=== gpvpn"
 check "gpvpn runs" bash -c "/usr/bin/gpvpn 2>&1 | grep -q 'gpvpn setup'"
 check "gpvpn root helper installed" test -x /usr/libexec/gpvpn-root
 check "gpvpn finds openconnect" test -x /usr/sbin/openconnect
-check "gpvpn offers setup at first login" test -s /etc/xdg/autostart/gpvpn-first-login.desktop
 for scheme in myvpn globalprotectcallback; do
     check "${scheme}: links open gpvpn" grep -q "^x-scheme-handler/${scheme}=" /usr/share/applications/mimeinfo.cache
 done

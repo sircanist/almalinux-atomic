@@ -28,8 +28,8 @@ top of `quay.io/almalinuxorg/atomic-desktop-gnome` from the
   activation in `~/.bashrc.d/mise.sh`. A missing tool is installed the first time it's run in a shell, and
   `mise-upgrade.timer` installs/upgrades the tools weekly for every user with a `~/.config/mise/config.toml`
 - [gpvpn](https://github.com/sircanist/gpvpn): GlobalProtect VPN with SAML login in the browser, on top of
-  openconnect. Each user is offered setup once, at their first login (leave the address empty to skip it).
-  Several VPNs can be saved: `gpvpn setup`, then `gpvpn connect NAME` or a `myvpn://NAME` bookmark. The version is pinned in
+  openconnect. Run `gpvpn setup` once per user, then `gpvpn connect NAME` or a `myvpn://NAME` bookmark.
+  Several VPNs can be saved. The version is pinned in
   `files/scripts/13-gpvpn.sh`; bump it by hand
 - System flatpaks are updated every 4 hours (`flatpak-system-update.timer`); an updated app switches to the new
   version when it next starts

@@ -6,10 +6,8 @@ set -xeuo pipefail
 # openconnect (EPEL, 10-base.sh). From https://github.com/sircanist/gpvpn,
 # pinned to a commit: git checks the content against the hash. Dependabot
 # doesn't see this pin, so bump it by hand.
-# No VPN address is in the image. At login, users without a
-# ~/.config/gpvpn.json are offered setup once (etc/xdg/autostart/
-# gpvpn-first-login.desktop); 'gpvpn setup' does the same by hand.
-GPVPN_COMMIT=90d68c1a2a2c3ee42175991ff9ed390ffd17425b
+# No VPN address is in the image: each user runs `gpvpn setup` once.
+GPVPN_COMMIT=7faba04d57cc61e94388b39f51932103da5d747a
 
 SRC="$(mktemp -d)"
 trap 'rm -rf "${SRC}"' EXIT
