@@ -13,7 +13,7 @@ top of `quay.io/almalinuxorg/atomic-desktop-gnome` from the
 - Multimedia codecs from EL/EPEL
 - NVIDIA driver: AlmaLinux's prebuilt, Secure Boot signed open kernel modules (Turing / GTX 16xx and newer),
   CUDA libraries and the container toolkit. nouveau is disabled.
-- distrobox, buildah, htop, ncdu, powertop, fastfetch, fzf, GitHub CLI (gh), btrfs-progs, JetBrains Mono, neovim, openconnect; gcc and git for Homebrew
+- distrobox, buildah, htop, ncdu, powertop, fastfetch, btrfs-progs, JetBrains Mono, openconnect; gcc and git for Homebrew
 - zram swap, systemd-oomd, fingerprint login
 - `podman-auto-update.timer` for all users; sshd is off
 - mDNS allowed in the firewall, so network printers and other devices are discovered, and `.local` names
@@ -24,7 +24,7 @@ top of `quay.io/almalinuxorg/atomic-desktop-gnome` from the
 - Weekly `distrobox upgrade --all` for all users (`distrobox-upgrade.timer`): upgrades the packages inside
   distrobox containers, not their base image
 - mise, from its official RPM repo (it updates with the image). New users get a mise config from
-  `/etc/skel` (claude and Docker Sandboxes `sbx`, latest releases that are at least 2 days old) and shell
+  `/etc/skel` (claude, fzf, GitHub CLI `gh`, neovim and Docker Sandboxes `sbx`, latest releases that are at least 2 days old) and shell
   activation in `~/.bashrc.d/mise.sh`. A missing tool is installed the first time it's run in a shell, and
   `mise-upgrade.timer` installs/upgrades the tools weekly for every user with a `~/.config/mise/config.toml`
 - [gpvpn](https://github.com/sircanist/gpvpn): GlobalProtect VPN with SAML login in the browser, on top of
@@ -82,32 +82,6 @@ echo 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"' >> ~/.bashrc
 
 It lives in `/home/linuxbrew` (on `/var/home`, kept across image updates) and only updates when you run
 `brew upgrade`.
-
-### Try GlobalProtect from GNOME's VPN menu
-
-This branch includes the stock NetworkManager OpenConnect service and GNOME
-authentication dialog. To try them on a booted image, disconnect any active
-GPVPN tunnel and run this once as your desktop user. Replace `vpn.example.com`
-with your VPN host.
-
-```bash
-nmcli connection add type vpn vpn-type org.freedesktop.NetworkManager.openconnect \
-    con-name 'Work VPN trial' connection.permissions "user:$(id -un)" \
-    vpn.data 'gateway=vpn.example.com,protocol=gp,enable_csd_trojan=yes,csd_wrapper=/usr/bin/gpvpn'
-```
-
-In GNOME Quick Settings, open **VPN** and select **Work VPN trial**. Start the
-test here so it exercises the plugin's login dialog. The profile requests
-GPVPN's HIP reporting script. Browser SAML and gateway acceptance of that
-report still need verification on a real connection.
-
-After signing in, check that `nmcli connection show --active` lists the trial
-profile. Resolve an internal hostname, reach an internal service, and verify
-HIP acceptance with the VPN administrator. Switch Wi-Fi and repeat the service
-check. Disconnect in GNOME and confirm the profile disappears from the active
-list. The existing `myvpn://` bookmarks continue to start standalone GPVPN.
-
-Remove the trial profile with `nmcli connection delete id 'Work VPN trial'`.
 
 ## Maintenance
 

@@ -8,4 +8,7 @@ minimum_release_age = "2d"
 
 [tools]
 claude = "latest"
+fzf = "latest"
+gh = "latest"
+neovim = "latest"
 "github:docker/sbx-releases" = { version = "latest", asset_pattern = "DockerSandboxes-linux-amd64.tar.gz" }

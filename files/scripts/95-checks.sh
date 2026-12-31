@@ -119,12 +119,16 @@ done
 echo "=== Packages"
 for pkg in nss-mdns ntfs-3g ntfsprogs NetworkManager-config-connectivity-redhat \
     lame-libs libjxl libcamera gstreamer1-plugins-bad-free-libs \
-    distrobox buildah btrfs-progs fzf gh htop fastfetch gcc git-core neovim \
-    gnome-shell-extension-caffeine openconnect NetworkManager-openconnect NetworkManager-openconnect-gnome; do
+    distrobox buildah btrfs-progs htop fastfetch gcc git-core \
+    gnome-shell-extension-caffeine openconnect; do
     check "${pkg} installed" rpm -q "${pkg}"
 done
-# neovim is installed without weak deps (10-base.sh): its tree-sitter-cli would pull in ~250 MB of Node.js
-check "no nodejs (neovim weak deps)" bash -c "! rpm -q nodejs tree-sitter-cli | grep -v 'not installed'"
+# fzf, gh, neovim come from mise, and NetworkManager's openconnect plugin and
+# WebKitGTK stay out (10-base.sh)
+for pkg in fzf gh neovim nodejs NetworkManager-openconnect NetworkManager-openconnect-gnome webkit2gtk4.1; do
+    check "${pkg} not installed" bash -c "! rpm -q ${pkg} >/dev/null"
+done
+check "skeleton mise config has fzf, gh, neovim" bash -c "grep -q '^fzf = ' /etc/skel/.config/mise/config.toml && grep -q '^gh = ' /etc/skel/.config/mise/config.toml && grep -q '^neovim = ' /etc/skel/.config/mise/config.toml"
 # Homebrew is installed by users with the official installer, not shipped
 check "no preinstalled Homebrew tarball" test ! -e /usr/share/homebrew.tar.zst
 check "no Homebrew setup or upgrade units" bash -c "! ls /usr/lib/systemd/system/brew-* 2>/dev/null | grep -q ."

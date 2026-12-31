@@ -11,15 +11,14 @@ dnf install -y \
     jetbrains-mono-fonts-all \
     distrobox \
     buildah \
-    fzf \
-    gh \
     openconnect \
-    NetworkManager-openconnect-gnome \
     systemd-{container,oomd}
-
-# neovim without its weak dependencies: it recommends tree-sitter-cli, which
-# pulls in nodejs, nodejs-docs and npm (~250 MB). Node comes from mise instead.
-dnf install -y --setopt=install_weak_deps=False neovim
+# Not from EPEL on purpose, to keep the EPEL share small:
+# - fzf, gh, neovim come from mise (etc/skel/.config/mise/config.toml): EPEL's
+#   builds lag behind (neovim 0.10, fzf built with Go 1.23), mise has upstream's
+# - no NetworkManager-openconnect(-gnome): gpvpn runs openconnect itself and
+#   signs in through the normal browser, and the GNOME plugin's auth dialog
+#   would pull in WebKitGTK (~40 MB, a browser engine) from EPEL.
 
 # Docker Sandboxes (sbx) can only open terminals from a fixed list (GNOME's
 # Ptyxis is on it, and the base image normally ships it already), and it needs
