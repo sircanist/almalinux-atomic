@@ -7,7 +7,7 @@ set -xeuo pipefail
 # pinned to a commit: git checks the content against the hash. Dependabot
 # doesn't see this pin, so bump it by hand.
 # No VPN address is in the image: each user runs `gpvpn setup` once.
-GPVPN_COMMIT=c0f18d05fce448b2de1a6d80dda66c22989e140c
+GPVPN_COMMIT=4e2a51dff683cd33c01ed9f1338dd741069a7c31
 
 SRC="$(mktemp -d)"
 trap 'rm -rf "${SRC}"' EXIT
