@@ -13,7 +13,7 @@ top of `quay.io/almalinuxorg/atomic-desktop-gnome` from the
 - Multimedia codecs from EL/EPEL
 - NVIDIA driver: AlmaLinux's prebuilt, Secure Boot signed open kernel modules (Turing / GTX 16xx and newer),
   CUDA libraries and the container toolkit. nouveau is disabled.
-- distrobox, buildah, htop, ncdu, powertop, fastfetch, fzf, GitHub CLI (gh), btrfs-progs, JetBrains Mono, neovim, openconnect; gcc and git for Homebrew
+- distrobox, buildah, htop, ncdu, powertop, fastfetch, btrfs-progs, JetBrains Mono, openconnect; gcc and git for Homebrew
 - zram swap, systemd-oomd, fingerprint login
 - `podman-auto-update.timer` for all users; sshd is off
 - mDNS allowed in the firewall, so network printers and other devices are discovered, and `.local` names
@@ -24,7 +24,7 @@ top of `quay.io/almalinuxorg/atomic-desktop-gnome` from the
 - Weekly `distrobox upgrade --all` for all users (`distrobox-upgrade.timer`): upgrades the packages inside
   distrobox containers, not their base image
 - mise, from its official RPM repo (it updates with the image). New users get a mise config from
-  `/etc/skel` (claude and Docker Sandboxes `sbx`, latest releases that are at least 2 days old) and shell
+  `/etc/skel` (claude, fzf, GitHub CLI `gh`, neovim and Docker Sandboxes `sbx`, latest releases that are at least 2 days old) and shell
   activation in `~/.bashrc.d/mise.sh`. A missing tool is installed the first time it's run in a shell, and
   `mise-upgrade.timer` installs/upgrades the tools weekly for every user with a `~/.config/mise/config.toml`
 - [gpvpn](https://github.com/sircanist/gpvpn): GlobalProtect VPN with SAML login in the browser, on top of
