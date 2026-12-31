@@ -120,12 +120,12 @@ echo "=== Packages"
 for pkg in nss-mdns ntfs-3g ntfsprogs NetworkManager-config-connectivity-redhat \
     lame-libs libjxl libcamera gstreamer1-plugins-bad-free-libs \
     distrobox buildah btrfs-progs htop fastfetch gcc git-core \
-    gnome-shell-extension-caffeine openconnect NetworkManager-openconnect; do
+    gnome-shell-extension-caffeine openconnect; do
     check "${pkg} installed" rpm -q "${pkg}"
 done
-# fzf, gh, neovim come from mise, and WebKitGTK (via NetworkManager-openconnect-gnome)
-# stays out (10-base.sh)
-for pkg in fzf gh neovim nodejs NetworkManager-openconnect-gnome webkit2gtk4.1; do
+# fzf, gh, neovim come from mise, and NetworkManager's openconnect plugin and
+# WebKitGTK stay out (10-base.sh)
+for pkg in fzf gh neovim nodejs NetworkManager-openconnect NetworkManager-openconnect-gnome webkit2gtk4.1; do
     check "${pkg} not installed" bash -c "! rpm -q ${pkg} >/dev/null"
 done
 check "skeleton mise config has fzf, gh, neovim" bash -c "grep -q '^fzf = ' /etc/skel/.config/mise/config.toml && grep -q '^gh = ' /etc/skel/.config/mise/config.toml && grep -q '^neovim = ' /etc/skel/.config/mise/config.toml"
